@@ -102,6 +102,46 @@ importers:
 
   packages/core: {}
 
+  packages/e2e:
+    dependencies:
+      '@fabricjs/browser':
+        specifier: workspace:^
+        version: link:../browser
+      '@fabricjs/core':
+        specifier: workspace:^
+        version: link:../core
+      '@fabricjs/gradient-controls':
+        specifier: workspace:^
+        version: link:../gradient-controls
+      '@fabricjs/node':
+        specifier: workspace:^
+        version: link:../node
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0(canvas@3.2.3)
+      westures:
+        specifier: ^1.1.1
+        version: 1.1.1
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.60.0
+        version: 1.60.0
+      '@types/micromatch':
+        specifier: ^4.0.10
+        version: 4.0.10
+      '@types/node':
+        specifier: ^24.7.0
+        version: 24.7.2
+      micromatch:
+        specifier: ^4.0.8
+        version: 4.0.8
+      rolldown:
+        specifier: ^1.0.1
+        version: 1.1.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
   packages/gradient-controls:
     dependencies:
       '@fabricjs/core':
