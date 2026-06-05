@@ -102,6 +102,12 @@ importers:
 
   packages/core: {}
 
+  packages/gradient-controls:
+    dependencies:
+      '@fabricjs/core':
+        specifier: workspace:^
+        version: link:../core
+
   packages/node:
     dependencies:
       '@fabricjs/core':
