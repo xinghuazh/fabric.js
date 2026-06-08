@@ -1,4 +1,3 @@
-import terser from '@rollup/plugin-terser';
 import path from 'path';
 import { redBright } from './scripts/colors.mjs';
 import { buildableWorkspacePackages } from './scripts/workspace-packages.mjs';
@@ -76,7 +75,6 @@ export default [
             preserveModules: true,
             entryFileNames: '[name].min.mjs',
             sourcemap: true,
-            plugins: [terser({ maxWorkers: 4 })],
             minify: true,
           }
         : null,
@@ -101,7 +99,6 @@ export default [
             name: 'fabric',
             format: 'es',
             sourcemap: true,
-            plugins: [terser({ maxWorkers: 4 })],
             minify: true,
           }
         : null,
@@ -119,7 +116,6 @@ export default [
             name: 'fabric',
             format: 'umd',
             sourcemap: true,
-            plugins: [terser({ maxWorkers: 4 })],
             minify: true,
           }
         : null,
@@ -183,7 +179,6 @@ export default [
         paths: {
           '@fabricjs/core': 'fabric',
         },
-        plugins: [terser({ maxWorkers: 4 })],
         minify: true,
       },
     ],
