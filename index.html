@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fabric.js </title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #f0f2f5;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 600;
+    }
+
+    .header p {
+      margin-top: 8px;
+      opacity: 0.9;
+    }
+
+    .main-layout {
+      display: grid;
+      /* grid-template-columns: 1fr 1fr; */
+      grid-template-columns: 1fr;
+      /* 1列，占满宽度 */
+      grid-template-rows: auto auto;
+      /* 2行，高度自适应内容 */
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #f0f2f5;
+    }
+
+    .canvas-wrapper {
+      background: #fafafa;
+      border-radius: 8px;
+      border: 1px solid #e8e8e8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+      min-height: 450px;
+    }
+
+    #canvas {
+      border-radius: 4px;
+      background: white;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      max-width: 100%;
+    }
+
+    .control-group {
+      margin-bottom: 15px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #555;
+      margin-bottom: 5px;
+    }
+
+    .control-group input[type="text"],
+    .control-group input[type="number"] {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .control-group input[type="text"]:focus,
+    .control-group input[type="number"]:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 8px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5a6fd6;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-success {
+      background: #52c41a;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #49b013;
+    }
+
+    .btn-danger {
+      background: #ff4d4f;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #e04345;
+    }
+
+    .btn-warning {
+      background: #faad14;
+      color: white;
+    }
+
+    .btn-warning:hover {
+      background: #e89c0c;
+    }
+
+    .btn-secondary {
+      background: #f0f2f5;
+      color: #333;
+    }
+
+    .btn-secondary:hover {
+      background: #e4e6e9;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 5px;
+    }
+
+    .btn-group .btn {
+      flex: 1;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    .status-bar {
+      margin-top: 15px;
+      padding: 12px 16px;
+      background: #f6f8fa;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #555;
+      border-left: 4px solid #667eea;
+    }
+
+    .status-bar .label {
+      font-weight: 600;
+    }
+
+    .status-bar .value {
+      color: #333;
+    }
+
+    .status-bar .status-ok {
+      color: #52c41a;
+    }
+
+    .status-bar .status-loading {
+      color: #faad14;
+    }
+
+    .status-bar .status-error {
+      color: #ff4d4f;
+    }
+
+    .color-picker-group {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .color-picker-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .color-picker-group input[type="color"] {
+      width: 36px;
+      height: 36px;
+      border: 2px solid #d9d9d9;
+      border-radius: 6px;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    .color-picker-group input[type="color"]:hover {
+      border-color: #667eea;
+    }
+
+    @media (max-width: 768px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .header h1 {
+        font-size: 22px;
+      }
+
+      .control-row {
+        grid-template-columns: 1fr;
+      }
+
+      .btn-group .btn {
+        flex: 1 1 auto;
+      }
+    }
+
+    /* 加载动画 */
+    .loading-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #e8e8e8;
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    .status-dot.green {
+      background: #52c41a;
+    }
+
+    .status-dot.yellow {
+      background: #faad14;
+    }
+
+    .status-dot.red {
+      background: #ff4d4f;
+    }
+
+    .status-dot.gray {
+      background: #d9d9d9;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- 页头 -->
+    <div class="main-layout">
+      <!-- 左侧：Canvas -->
+      <div class="card">
+        <div class="card-title">🎨 画布</div>
+        <div class="canvas-wrapper">
+          <canvas id="canvas" width="1500" height="450"></canvas>
+        </div>
+        <div class="status-bar" id="statusBar">
+          <span class="label">状态：</span>
+          <span id="statusText">
+            <span class="status-dot gray"></span> 初始化中...
+          </span>
+          <span style="margin-left: 20px;">
+            <span class="label">内容：</span>
+            <span id="contentDisplay" class="value">-</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 右侧：控制面板 -->
+      <div class="card">
+        <div class="card-title">⚙️ 控制面板</div>
+
+        <!-- 操作按钮 -->
+        <div class="control-group">
+          <label>操作</label>
+          <div class="btn-group">
+            <button class="btn btn-primary" id="addBarcode">➕ Barcode</button>
+            <button class="btn btn-primary" id="addBarcode2">➕ Barcode2</button>
+            <button class="btn btn-primary" id="addRect">➕ 矩形</button>
+            <button class="btn btn-primary" id="addQR">➕ QR</button>
+            <button class="btn btn-primary" id="addPattern0">➕ P0</button>
+            <button class="btn btn-primary" id="addPattern1">➕ P1</button>
+            <button class="btn btn-primary" id="addPattern2">➕ P2</button>
+
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>操作</label>
+          <button class="btn btn-primary" id="btnSave">保存</button>
+          <button class="btn btn-primary" id="btnClear">清理</button>
+        </div>
+        <!-- 调试信息 -->
+        <div class="control-group"
+          style="margin-top:10px;padding:12px;background:#f8f9fa;border-radius:6px;font-size:12px;color:#666;max-height:100px;overflow-y:auto;">
+          <div><strong>调试信息：</strong></div>
+          <div id="debugInfo">等待初始化...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 引入依赖库 -->
+  <script src="dist/fabric.js"></script>
+  <script src="lib/qrcode.js"></script>
+  <script src="lib/bwip-js-min.js"></script>
+  <script src="../JsBarcode/dist/JsBarcode.all.js"></script>
+  <!-- <script src="JsBarcode2.js"></script> -->
+  <!-- 引入 QRCode 扩展类 -->
+  <!-- <script src="src/shapes/qrcode.class.js"></script> -->
+  <!-- <script src="src/shapes/pattern.class.js"></script> -->
+  <script src="src/shapes/barcode2.class.js"></script>
+  <!-- <script src="barcode2.class.js"></script> -->
+
+
+  <script>
+    (function () {
+      'use strict';
+
+      // DOM 元素
+      const canvasEl = document.getElementById('canvas');
+      const statusText = document.getElementById('statusText');
+      const contentDisplay = document.getElementById('contentDisplay');
+      const debugInfo = document.getElementById('debugInfo');
+
+      let canvas = null;
+      let qrCode = null;
+      let isGenerating = false;
+
+      // 更新调试信息
+      function updateDebug(msg) {
+        const time = new Date().toLocaleTimeString();
+        debugInfo.innerHTML = `[${time}] ${msg}`;
+        console.log(`[QRCode Debug] ${msg}`);
+      }
+
+      // 更新状态
+      function updateStatus(status, text) {
+        const dots = {
+          'ok': '<span class="status-dot green"></span>',
+          'loading': '<span class="status-dot yellow"></span>',
+          'error': '<span class="status-dot red"></span>',
+          'idle': '<span class="status-dot gray"></span>'
+        };
+        statusText.innerHTML = (dots[status] || dots.idle) + text;
+      }
+
+      // 更新内容显示
+      function updateContent(text) {
+        contentDisplay.textContent = text || '-';
+      }
+
+      // 初始化 Canvas
+      function initCanvas() {
+        try {
+          canvas = new fabric.Canvas(canvasEl, {
+            backgroundColor: '#ffffff',
+            selection: true,
+            renderOnAddRemove: true
+          });
+
+          // 窗口自适应
+          function resizeCanvas() {
+            const wrapper = canvasEl.parentElement;
+            const wrapperWidth = wrapper.clientWidth - 20;
+            if (wrapperWidth < 500) {
+              canvas.setWidth(wrapperWidth);
+              canvas.setHeight(wrapperWidth * 0.9);
+              canvas.renderAll();
+            }
+          }
+
+          window.addEventListener('resize', resizeCanvas);
+          setTimeout(resizeCanvas, 100);
+
+          // 加载保存的数据 - 添加错误处理
+          try {
+            let value = localStorage.getItem('canvasEditor');
+            value = JSON.parse(value);
+            if (value) {
+              canvas.loadFromJSON(value, canvas.renderAll.bind(canvas));
+            }
+          } catch (e) {
+            console.warn('加载保存数据失败:', e);
+            updateDebug('加载保存数据失败: ' + e.message);
+          }
+
+          return true;
+        } catch (e) {
+          updateDebug('Canvas 初始化失败: ' + e.message);
+          updateStatus('error', '初始化失败');
+          console.error(e);
+          return false;
+        }
+      }
+
+      function downloadData(data) {
+        // 转换为JSON字符串（美化格式）
+        const jsonStr = JSON.stringify(data, null, 2);
+        
+        // 创建Blob对象
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        
+        // 创建下载链接
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'data.json'; // 文件名
+        
+        // 触发下载
+        document.body.appendChild(link);
+        link.click();
+        
+        // 清理
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      function saveCanvas() {
+        var value = canvas.toJSON();
+        downloadData(value);
+
+        value = JSON.stringify(value);
+        localStorage.setItem('canvasEditor', value);
+        console.log("saveCanvas:", value);
+        updateStatus('ok', '已保存');
+      }
+
+      document.getElementById('btnSave').addEventListener('click', function () {
+        saveCanvas();
+      });
+
+      document.getElementById('btnClear').addEventListener('click', function () {
+        canvas.clear();
+        canvas.renderAll();
+      });
+
+      document.getElementById('addRect').addEventListener('click', function () {
+        const r = new fabric.Rect({
+          left: 50 + Math.random() * 500,
+          top: 50 + Math.random() * 350,
+          width: 60 + Math.random() * 80,
+          height: 40 + Math.random() * 60,
+          stroke: 'rgba(255,255,255,0.15)',
+          strokeWidth: 1,
+        });
+        canvas.add(r);
+        canvas.setActiveObject(r);
+        canvas.renderAll();
+      });
+
+      document.getElementById('addQR').addEventListener('click', function () {
+        const r = new fabric.QRCode("abc123", {
+          left: 50 + Math.random() * 500,
+          top: 50 + Math.random() * 350,
+          width: 60 + Math.random() * 80,
+          height: 40 + Math.random() * 60,
+          stroke: 'rgba(255,255,255,0.15)',
+          strokeWidth: 1,
+          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.2)', blur: 10, offsetX: 2, offsetY: 2 })
+        });
+        canvas.add(r);
+        canvas.setActiveObject(r);
+        canvas.renderAll();
+      });
+
+      document.getElementById('addBarcode').addEventListener('click', function () {
+        const r = new fabric.Barcode("81234567890123456789", {
+          left: 50 + Math.random() * 500,
+          top: 50 + Math.random() * 350,
+          width: 60 + Math.random() * 80,
+          height: 40 + Math.random() * 60,
+          stroke: 'rgba(255,255,255,0.15)',
+          strokeWidth: 1,
+          shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.2)', blur: 10, offsetX: 2, offsetY: 2 })
+        }, {
+          format: 'CODE128ESC1',
+          width: 2,
+          height: 40,
+          displayValue: true,
+          fontSize: 20,
+          //lineColor: color,
+          background: '#ffffff',
+          textAlign: 'justify',
+          margin: 0
+        });
+        canvas.add(r);
+        canvas.setActiveObject(r);
+        canvas.renderAll();
+      });
+
+      document.getElementById('addBarcode2').addEventListener('click', function () {
+        const r = new fabric.Barcode2("81234567890123456789", {
+          left: 50 + Math.random() * 500,
+          top: 50 + Math.random() * 350,
+          width: 200,
+          height: 200,
+          stroke: 'rgba(255,255,255,0.15)',
+          strokeWidth: 1,
+        }, {
+          bcid: 'qrcode',
+          scale: 4,
+          textcolor: '#000000',
+          backgroundcolor: '#FFFFFF',
+          barcolor: '#000000',
+
+          includetext: false,
+          //version: -1,
+          ecilevel: 'M',
+        });
+        canvas.add(r);
+        canvas.setActiveObject(r);
+        canvas.renderAll();
+      });
+
+      document.getElementById('addPattern0').addEventListener('click', function () {
+        const r = new fabric.PatternBase({
+          left: 50 + Math.random() * 500,
+          top: 50 + Math.random() * 350,
+          width: 60 + Math.random() * 80,
+          height: 40 + Math.random() * 60,
+          patternType: 0,
+        });
+        canvas.add(r);
+        canvas.setActiveObject(r);
+        canvas.renderAll();
+      });
+
+      document.getElementById('addPattern1').addEventListener('click', function () {
+        const r = new fabric.PatternBase({
+          left: 50 + Math.random() * 500,
+          top: 50 + Math.random() * 350,
+          width: 128,
+          height: 40,
+          patternType: 1,
+        });
+        canvas.add(r);
+        canvas.setActiveObject(r);
+        canvas.renderAll();
+      });
+
+      document.getElementById('addPattern2').addEventListener('click', function () {
+        const r = new fabric.PatternBase({
+          left: 50 + Math.random() * 500,
+          top: 50 + Math.random() * 350,
+          width: 1000,
+          height: 40,
+          patternType: 2,
+        });
+        canvas.add(r);
+        canvas.setActiveObject(r);
+        canvas.renderAll();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          const activeObj = canvas.getActiveObject();
+          if (activeObj && !activeObj.isEditing) {
+            canvas.remove(activeObj);
+            canvas.discardActiveObject();
+            canvas.renderAll();
+            e.preventDefault();
+          }
+        }
+      });
+
+      // 初始化
+      function init() {
+        // 初始化 Canvas
+        if (!initCanvas()) {
+          return;
+        }
+
+        // 检查依赖
+        if (typeof fabric === 'undefined') {
+          updateDebug('错误: Fabric.js 未加载');
+          updateStatus('error', 'Fabric.js 未加载');
+          return;
+        }
+        if (typeof QRCode === 'undefined' || !QRCode.toDataURL) {
+          updateDebug('警告: QRCode 库未加载或版本不兼容');
+          updateStatus('error', 'QRCode 库未加载');
+          return;
+        }
+        if (typeof fabric.QRCode === 'undefined') {
+          updateDebug('警告: QRCode 扩展未注册');
+          updateStatus('error', 'QRCode 扩展未注册');
+          return;
+        }
+
+        updateDebug('所有依赖加载成功，准备就绪');
+        updateStatus('idle', '就绪，点击"生成二维码"或输入内容后回车');
+
+        // 绑定事件
+        bindEvents();
+      }
+
+      // 绑定事件
+      function bindEvents() {
+        // 窗口变化重新渲染
+        window.addEventListener('resize', function () {
+          if (canvas) canvas.renderAll();
+        });
+      }
+
+      // 页面加载完成后初始化
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        init();
+      } else {
+        document.addEventListener('DOMContentLoaded', init);
+      }
+
+    })();
+  </script>
+</body>
+
+</html>

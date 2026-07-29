@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>_0xfabc.js 属性面板 - 网格 + Radio & 按钮 (代码优化)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        #canvas-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        #canvas-wrapper {
+            flex: 1;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 10px;
+            min-height: 600px;
+            position: relative;
+        }
+
+        #canvas {
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            display: block;
+            width: 100%;
+        }
+
+        /* ===== 拖拽上传遮罩 ===== */
+        #drop-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            background: rgba(74, 144, 217, 0.15);
+            border: 3px dashed #4A90D9;
+            border-radius: 8px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            color: #4A90D9;
+            font-size: 18px;
+            font-weight: 600;
+            pointer-events: none;
+            z-index: 10;
+            backdrop-filter: blur(2px);
+        }
+
+        #drop-overlay.active {
+            display: flex;
+        }
+
+        #drop-overlay span {
+            font-size: 14px;
+            font-weight: 400;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        /* ========== 属性面板样式 ========== */
+        #objPanel0 {
+            width: 380px;
+            min-width: 380px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 15px;
+            display: none;
+            max-height: 700px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        #objPanel0.visible {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        #objPanel0 .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e8e8e8;
+        }
+
+        #objPanel0 .panel-header h4 {
+            margin: 0;
+            font-size: 16px;
+            color: #333;
+            flex: 1;
+        }
+
+        #objPanel0 .panel-header .collapse-btn {
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 0 10px;
+            font-size: 18px;
+            line-height: 30px;
+            color: #666;
+            transition: all 0.2s;
+        }
+
+        #objPanel0 .panel-header .collapse-btn:hover {
+            background: #e0e0e0;
+        }
+
+        #objPanel0 .panel-header .object-id {
+            font-size: 11px;
+            color: #999;
+            background: #f5f5f5;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* ========== 网格系统 ========== */
+        .panel-grid {
+            display: flex;
+            flex-wrap: wrap;
+            margin: 0 -5px;
+            width: 100%;
+        }
+
+        .panel-grid .col {
+            padding: 0 5px;
+            margin-bottom: 10px;
+            flex: 0 0 auto;
+        }
+
+        .panel-grid .col-1 {
+            width: 8.333333%;
+        }
+        .panel-grid .col-2 {
+            width: 16.666667%;
+        }
+        .panel-grid .col-3 {
+            width: 25%;
+        }
+        .panel-grid .col-4 {
+            width: 33.333333%;
+        }
+        .panel-grid .col-5 {
+            width: 41.666667%;
+        }
+        .panel-grid .col-6 {
+            width: 50%;
+        }
+        .panel-grid .col-7 {
+            width: 58.333333%;
+        }
+        .panel-grid .col-8 {
+            width: 66.666667%;
+        }
+        .panel-grid .col-9 {
+            width: 75%;
+        }
+        .panel-grid .col-10 {
+            width: 83.333333%;
+        }
+        .panel-grid .col-11 {
+            width: 91.666667%;
+        }
+        .panel-grid .col-12 {
+            width: 100%;
+        }
+
+        .property-group {
+            margin-bottom: 0;
+        }
+
+        .property-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .property-group input,
+        .property-group select {
+            width: 100%;
+            padding: 4px 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+            height: 30px;
+        }
+
+        .property-group input:focus,
+        .property-group select:focus {
+            outline: none;
+            border-color: #4A90D9;
+            box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.2);
+        }
+
+        .property-group input[type="color"] {
+            height: 30px;
+            padding: 2px;
+            cursor: pointer;
+        }
+
+        .property-group input[type="range"] {
+            padding: 0;
+            height: 4px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 2px;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        .property-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #4A90D9;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .property-group input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            background: #4A90D9;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .property-group .range-value {
+            display: inline-block;
+            font-size: 11px;
+            color: #666;
+            margin-left: 4px;
+            min-width: 25px;
+            text-align: right;
+        }
+
+        .property-group .custom-info {
+            background: #f8f9fa;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #555;
+            border-left: 3px solid #4A90D9;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* ===== Radio 按钮组 ===== */
+        .radio-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 2px 0;
+        }
+        .radio-group label {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 4px;
+            font-weight: 400 !important;
+            font-size: 12px;
+            color: #444;
+            cursor: pointer;
+            margin-bottom: 0 !important;
+            white-space: nowrap;
+        }
+        .radio-group input[type="radio"] {
+            width: 14px;
+            height: 14px;
+            accent-color: #4A90D9;
+            margin: 0;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .radio-group input[type="radio"]:hover {
+            transform: scale(1.05);
+        }
+
+        /* ===== 列内按钮 ===== */
+        .col-btn {
+            width: 100%;
+            padding: 4px 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: #f8f9fa;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .col-btn:hover {
+            background: #e9ecef;
+            border-color: #999;
+        }
+        .col-btn.primary {
+            background: #4A90D9;
+            color: #fff;
+            border-color: #4A90D9;
+        }
+        .col-btn.primary:hover {
+            background: #357ABD;
+        }
+        .col-btn.danger {
+            background: #e74c3c;
+            color: #fff;
+            border-color: #e74c3c;
+        }
+        .col-btn.danger:hover {
+            background: #c0392b;
+        }
+        .col-btn.success {
+            background: #27ae60;
+            color: #fff;
+            border-color: #27ae60;
+        }
+        .col-btn.success:hover {
+            background: #1e8449;
+        }
+
+        /* ========== Checkbox 控件样式 (居左) ========== */
+        .property-group.check-group {
+            display: flex;
+            align-items: center;
+            min-height: 30px;
+            padding: 2px 0;
+        }
+
+        .property-group.check-group label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 400;
+            color: #444;
+            cursor: pointer;
+            font-size: 12px;
+            white-space: nowrap;
+            margin-bottom: 0;
+            padding: 0;
+        }
+
+        .property-group.check-group input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #4A90D9;
+            flex-shrink: 0;
+            margin: 0;
+            padding: 0;
+        }
+
+        .property-group.check-group input[type="checkbox"]:hover {
+            transform: scale(1.05);
+        }
+
+        .property-group .lock-indicator {
+            font-size: 10px;
+            color: #999;
+            margin-left: auto;
+            background: #f0f0f0;
+            padding: 0 6px;
+            border-radius: 3px;
+        }
+
+        /* 覆盖全局样式 - 确保 checkbox 正确显示 */
+        .property-group label:has(input[type="checkbox"]) {
+            display: flex !important;
+            align-items: center;
+            gap: 6px;
+            margin: 0 0 2px 0;
+            font-weight: 600;
+            color: #555;
+            font-size: 11px;
+        }
+
+        .property-group input[type="checkbox"] {
+            width: auto !important;
+            height: 16px;
+            margin: 0 !important;
+            padding: 0;
+            accent-color: #4A90D9;
+            flex-shrink: 0;
+            cursor: pointer;
+            border: none;
+        }
+
+        /* 修复 checkbox 在 property-group 中的显示 */
+        .property-group .check-group label {
+            display: flex !important;
+            align-items: center;
+            gap: 6px;
+            font-weight: 400;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* ========== 分割线 ========== */
+        .panel-divider {
+            border: none;
+            border-top: 1px solid #e8e8e8;
+            margin: 12px 0;
+            width: 100%;
+        }
+
+        .panel-divider.with-label {
+            display: flex;
+            align-items: center;
+            border: none;
+            margin: 16px 0;
+        }
+
+        .panel-divider.with-label::before,
+        .panel-divider.with-label::after {
+            content: '';
+            flex: 1;
+            border-top: 1px solid #e8e8e8;
+        }
+
+        .panel-divider.with-label span {
+            padding: 0 12px;
+            font-size: 12px;
+            color: #999;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* ========== 操作按钮 ========== */
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .panel-actions button {
+            flex: 1;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .panel-actions .btn-danger {
+            background: #e74c3c;
+            color: #fff;
+        }
+        .panel-actions .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .panel-actions .btn-primary {
+            background: #4A90D9;
+            color: #fff;
+        }
+        .panel-actions .btn-primary:hover {
+            background: #357ABD;
+        }
+
+        .panel-actions .btn-outline {
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        .panel-actions .btn-outline:hover {
+            background: #e9ecef;
+        }
+
+        /* ========== 工具栏 ========== */
+        .toolbar {
+            max-width: 1200px;
+            margin: 0 auto 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .toolbar button {
+            padding: 8px 16px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #333;
+            transition: all 0.2s;
+        }
+
+        .toolbar button:hover {
+            background: #f0f0f0;
+            border-color: #bbb;
+        }
+
+        .toolbar button.primary {
+            background: #4A90D9;
+            color: #fff;
+            border-color: #4A90D9;
+        }
+
+        .toolbar button.primary:hover {
+            background: #357ABD;
+        }
+
+        .toolbar button.upload-btn {
+            background: #27ae60;
+            color: #fff;
+            border-color: #27ae60;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .toolbar button.upload-btn:hover {
+            background: #219a52;
+            border-color: #219a52;
+        }
+
+        .toolbar button.upload-btn input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .toolbar .info {
+            margin-left: auto;
+            font-size: 13px;
+            color: #999;
+            padding: 8px 0;
+        }
+
+        /* ========== 滚动条美化 ========== */
+        #objPanel0::-webkit-scrollbar {
+            width: 6px;
+        }
+        #objPanel0::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        #objPanel0::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+        #objPanel0::-webkit-scrollbar-thumb:hover {
+            background: #aaa;
+        }
+
+        /* ========== 响应式 ========== */
+        @media (max-width: 768px) {
+            #canvas-container {
+                flex-direction: column;
+            }
+            #objPanel0 {
+                width: 100%;
+                min-width: unset;
+                max-height: 400px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== 工具栏 ===== -->
+    <div class="toolbar">
+        <button class="primary" onclick="addRectangle()">➕ 添加矩形</button>
+        <button class="primary" onclick="addCircle()">添加圆形</button>
+        <button class="primary" onclick="addTriangle()">添加三角形</button>
+        <button class="upload-btn">
+            🖼️ 上传图片
+            <input type="file" accept="image/*" multiple onchange="handleImageUpload(event)">
+        </button>
+        <button onclick="addGroup()">📦 组合选中</button>
+        <button onclick="clearAll()">🗑️ 清空</button>
+        <span class="info" id="statusInfo">就绪 | 点击图形查看属性</span>
+    </div>
+
+    <!-- ===== 主区域 ===== -->
+    <div id="canvas-container">
+        <div id="canvas-wrapper">
+            <canvas id="canvas" width="800" height="600"></canvas>
+            <div id="drop-overlay">
+                📤 释放图片以上传
+                <span>支持 PNG / JPG / GIF / WebP</span>
+            </div>
+        </div>
+        <div id="objPanel0" class="context_panel collapsible-panel">
+            <!-- 动态内容 -->
+        </div>
+    </div>
+
+    <!-- ===== _0xfabc.js ===== -->
+    <script src="dist/fab.bundle.js">
+    </script>
+
+    <script>
+        // ================================================================
+        //  1. 面板管理器
+        // ================================================================
+        const panelManager = {
+            panel: document.getElementById('objPanel0'),
+            currentObject: null,
+
+            show(obj) {
+                if (!obj || typeof obj.getPanelHTML !== 'function') {
+                    this.hide();
+                    return;
+                }
+                this.currentObject = obj;
+                this.panel.innerHTML = obj.getPanelHTML();
+                this.panel.classList.add('visible');
+                document.getElementById('statusInfo').textContent =
+                    `已选中: ${obj.getPanelTitle ? obj.getPanelTitle() : obj.type} | ID: ${obj.id || 'N/A'}`;
+                this.bindCheckboxEvents();
+                this.bindRadioEvents();
+                this.bindButtonEvents();
+            },
+
+            hide() {
+                this.currentObject = null;
+                this.panel.innerHTML = '';
+                this.panel.classList.remove('visible');
+                document.getElementById('statusInfo').textContent = '就绪 | 点击图形查看属性';
+            },
+
+            refresh() {
+                if (this.currentObject) {
+                    const scrollTop = this.panel.scrollTop;
+                    this.show(this.currentObject);
+                    this.panel.scrollTop = scrollTop;
+                }
+            },
+
+            toggle() {
+                if (this.panel.classList.contains('visible')) {
+                    this.hide();
+                } else if (this.currentObject) {
+                    this.show(this.currentObject);
+                }
+            },
+
+            isVisible() {
+                return this.panel.classList.contains('visible');
+            },
+
+            bindCheckboxEvents() {
+                const checkboxes = this.panel.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(cb => {
+                    cb.removeEventListener('change', this._checkboxHandler);
+                    cb.addEventListener('change', this._checkboxHandler);
+                });
+            },
+
+            _checkboxHandler(e) {
+                const cb = e.target;
+                const id = cb.dataset.id;
+                const key = cb.dataset.key;
+                if (!id || !key) return;
+                const canvas = window.canvas;
+                const obj = canvas.getObjects().find(o => o.id === id);
+                if (!obj) return;
+                const value = cb.checked;
+                updateObjectProperty(id, key, value);
+                setTimeout(() => {
+                    if (panelManager.currentObject && panelManager.currentObject.id === id) {
+                        panelManager.refresh();
+                    }
+                }, 50);
+            },
+
+            bindRadioEvents() {
+                const radios = this.panel.querySelectorAll('input[type="radio"]');
+                radios.forEach(rb => {
+                    rb.removeEventListener('change', this._radioHandler);
+                    rb.addEventListener('change', this._radioHandler);
+                });
+            },
+
+            _radioHandler(e) {
+                const rb = e.target;
+                if (!rb.checked) return;
+                const id = rb.dataset.id;
+                const key = rb.dataset.key;
+                const value = rb.value;
+                if (!id || !key) return;
+                window.updateObjectProperty(id, key, value);
+                setTimeout(() => {
+                    if (panelManager.currentObject && panelManager.currentObject.id === id) {
+                        panelManager.refresh();
+                    }
+                }, 50);
+            },
+
+            bindButtonEvents() {
+                const btns = this.panel.querySelectorAll('.col-btn[data-action]');
+                btns.forEach(btn => {
+                    btn.removeEventListener('click', this._buttonHandler);
+                    btn.addEventListener('click', this._buttonHandler);
+                });
+            },
+
+            _buttonHandler(e) {
+                const btn = e.currentTarget;
+                const action = btn.dataset.action;
+                const id = btn.dataset.id;
+                if (!id) return;
+                const canvas = window.canvas;
+                const obj = canvas.getObjects().find(o => o.id === id);
+                if (!obj) return;
+
+                switch (action) {
+                    case 'log':
+                        console.log('对象信息:', obj);
+                        alert(`对象 ${obj.id}\n类型: ${obj.type}\n位置: (${Math.round(obj.left)}, ${Math.round(obj.top)})`);
+                        break;
+                    case 'randomColor': {
+                        const colors = ['#E74C3C', '#2ECC71', '#F39C12', '#3498DB', '#9B59B6', '#1ABC9C', '#E67E22', '#2C3E50'];
+                        const c = colors[Math.floor(Math.random() * colors.length)];
+                        obj.set('fill', c);
+                        canvas.renderAll();
+                        setTimeout(() => panelManager.refresh(), 50);
+                        break;
+                    }
+                    case 'resetRotation': {
+                        obj.set('angle', 0);
+                        canvas.renderAll();
+                        setTimeout(() => panelManager.refresh(), 50);
+                        break;
+                    }
+                    default:
+                        console.warn('未知按钮动作:', action);
+                }
+            }
+        };
+
+        window.panelManager = panelManager;
+        window.togglePanel = () => panelManager.toggle();
+
+        // ================================================================
+        //  2. 属性更新函数
+        // ================================================================
+        window.updateObjectProperty = function(id, key, value) {
+            const canvas = window.canvas;
+            const obj = canvas.getObjects().find(o => o.id === id);
+            if (!obj) return;
+
+            if (key === 'strokeDashArray' && typeof value === 'string') {
+                let dashArray = null;
+                if (value === 'dash') dashArray = [5, 5];
+                else if (value === 'dot') dashArray = [2, 4];
+                else dashArray = null;
+                obj.set('strokeDashArray', dashArray);
+                obj._dashType = value;
+                canvas.renderAll();
+                return;
+            }
+
+            if (typeof obj[key] === 'number') {
+                value = parseFloat(value);
+                if (isNaN(value)) return;
+            }
+
+            switch (key) {
+                case 'lockMovementX':
+                    obj.set('lockMovementX', value);
+                    obj.set('lockMovementY', value);
+                    obj.set('lockRotation', value);
+                    obj.set('lockScalingX', value);
+                    obj.set('lockScalingY', value);
+                    break;
+                default:
+                    if (key === 'width' && obj.scaleX) {
+                        if (obj.width && obj.width > 0) {
+                            obj.scaleX = value / obj.width;
+                            obj.setCoords();
+                        }
+                    } else if (key === 'height' && obj.scaleY) {
+                        if (obj.height && obj.height > 0) {
+                            obj.scaleY = value / obj.height;
+                            obj.setCoords();
+                        }
+                    } else {
+                        obj.set(key, value);
+                    }
+                    break;
+            }
+            canvas.renderAll();
+        };
+
+        window.deleteObject = function(id) {
+            const canvas = window.canvas;
+            const obj = canvas.getObjects().find(o => o.id === id);
+            if (!obj) return;
+            canvas.remove(obj);
+            canvas.discardActiveObject();
+            canvas.renderAll();
+            panelManager.hide();
+            document.getElementById('statusInfo').textContent = '已删除对象';
+        };
+
+        // ================================================================
+        //  3. 网格布局渲染引擎
+        // ================================================================
+        function renderGridProperties(obj, properties) {
+            let html = '<div class="panel-grid">';
+            let currentRowWidth = 0;
+
+            properties.forEach((prop) => {
+                if (prop.type === 'divider') {
+                    if (currentRowWidth > 0) {
+                        html += '</div>';
+                        currentRowWidth = 0;
+                    }
+                    const label = prop.label || '';
+                    if (label) {
+                        html += `<div class="col-12"><hr class="panel-divider with-label"><span>${label}</span></div>`;
+                    } else {
+                        html += `<div class="col-12"><hr class="panel-divider"></div>`;
+                    }
+                    return;
+                }
+
+                const colSize = prop.col || 6;
+                let value = obj[prop.key] !== undefined ? obj[prop.key] : '';
+                if (prop.key === 'strokeDashArray' && obj._dashType) {
+                    value = obj._dashType;
+                }
+                const propId = `${obj.id}_${prop.key}`;
+
+                if (currentRowWidth + colSize > 12) {
+                    html += '</div>';
+                    currentRowWidth = 0;
+                }
+
+                if (currentRowWidth === 0) {
+                    html += '<div style="display:flex;flex-wrap:wrap;margin:0 -5px;width:100%;">';
+                }
+
+                let controlHtml = '';
+                const colClass = `col-${colSize}`;
+
+                if (prop.type === 'dummy') {
+                    // 占位，不输出内容
+                } else if (prop.type === 'checkbox') {
+                    const checked = value ? 'checked' : '';
+                    controlHtml = `
+                            <div class="property-group check-group">
+                                <label>${prop.label}
+                                    <input type="checkbox" data-id="${obj.id}" data-key="${prop.key}" ${checked}>
+                                    
+                                </label>
+                            </div>
+                        `;
+                } else if (prop.type === 'radio') {
+                    const options = prop.options || [];
+                    const radioHtml = options.map(opt => {
+                        const checked = (value === opt.value) ? 'checked' : '';
+                        return `<label>
+                                    <input type="radio" data-id="${obj.id}" data-key="${prop.key}" value="${opt.value}" ${checked}>
+                                    ${opt.label}
+                                </label>`;
+                    }).join('');
+                    controlHtml = `
+                            <div class="property-group">
+                                <label>${prop.label}</label>
+                                <div class="radio-group">${radioHtml}</div>
+                            </div>
+                        `;
+                } else if (prop.type === 'button') {
+                    const btnClass = prop.btnClass || '';
+                    const label = prop.label || '按钮';
+                    const action = prop.action || 'log';
+                    controlHtml = `
+                            <div class="property-group">
+                                <label>${prop.label}</label>
+                                <button class="col-btn ${btnClass}" data-id="${obj.id}" data-action="${action}">${label}</button>
+                            </div>
+                        `;
+                } else if (prop.type === 'color') {
+                    controlHtml = `
+                            <div class="property-group">
+                                <label>${prop.label}</label>
+                                <input type="color" value="${value || '#000000'}" 
+                                       onchange="window.updateObjectProperty('${obj.id}', '${prop.key}', this.value);
+                                                setTimeout(() => window.panelManager.refresh(), 50)">
+                            </div>
+                        `;
+                } else if (prop.type === 'range') {
+                    const val = Math.round(value || 0);
+                    const step = prop.step || 1;
+                    const min = prop.min || 0;
+                    const max = prop.max || 100;
+                    controlHtml = `
+                            <div class="property-group">
+                                <label>${prop.label} <span class="range-value" id="${propId}_val">${val}</span></label>
+                                <input type="range" min="${min}" max="${max}" step="${step}"
+                                       value="${val}" 
+                                       oninput="window.updateObjectProperty('${obj.id}', '${prop.key}', this.value);
+                                                document.getElementById('${propId}_val').textContent = Math.round(this.value);
+                                                setTimeout(() => window.panelManager.refresh(), 50)">
+                            </div>
+                        `;
+                } else if (prop.type === 'select') {
+                    const options = prop.options.map(opt =>
+                        `<option value="${opt.value}" ${value === opt.value ? 'selected' : ''}>${opt.label}</option>`
+                    ).join('');
+                    controlHtml = `
+                            <div class="property-group">
+                                <label>${prop.label}</label>
+                                <select onchange="window.updateObjectProperty('${obj.id}', '${prop.key}', this.value);
+                                                setTimeout(() => window.panelManager.refresh(), 50)">
+                                    ${options}
+                                </select>
+                            </div>
+                        `;
+                } else if (prop.type === 'readonly') {
+                    controlHtml = `
+                            <div class="property-group">
+                                <label>${prop.label}</label>
+                                <div class="custom-info">${value}</div>
+                            </div>
+                        `;
+                } else {
+                    controlHtml = `
+                            <div class="property-group">
+                                <label>${prop.label}</label>
+                                <input type="${prop.type || 'text'}" value="${value}" step="${prop.step || 1}"
+                                       onchange="window.updateObjectProperty('${obj.id}', '${prop.key}', this.value);
+                                                setTimeout(() => window.panelManager.refresh(), 50)">
+                            </div>
+                        `;
+                }
+
+                html += `<div class="col ${colClass}">${controlHtml}</div>`;
+                currentRowWidth += colSize;
+            });
+
+            if (currentRowWidth > 0) {
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // ================================================================
+        //  4. 基础面板混入
+        // ================================================================
+        const panelMixin = {
+            getPanelHTML: function() {
+                const title = this.getPanelTitle ? this.getPanelTitle() : (this.type || 'Shape');
+                const props = this.getPanelProperties ? this.getPanelProperties() : this.getDefaultProperties();
+                const custom = this.getCustomPanelHTML ? this.getCustomPanelHTML() : '';
+                const id = this.id || 'N/A';
+
+                let html = `
+                        <div class="panel-header">
+                            <button class="collapse-btn" type="button" onclick="window.togglePanel()">−</button>
+                            <h4>${title}</h4>
+                            <span class="object-id">ID: ${id}</span>
+                        </div>
+                    `;
+
+                html += renderGridProperties(this, props);
+
+                html += `
+                        <div class="panel-actions">
+                            <button class="btn-danger" onclick="window.deleteObject('${this.id}')">🗑️ 删除</button>
+                            <button class="btn-outline" onclick="window.togglePanel()">📌 收起</button>
+                        </div>
+                    `;
+
+                if (custom) {
+                    html += `<hr class="panel-divider">${custom}`;
+                }
+
+                return html;
+            },
+
+            getDefaultProperties: function() {
+                return [
+                    { key: 'left', label: 'X', type: 'number', col: 4, step: 1 },
+                    { key: 'top', label: 'Y', type: 'number', col: 4, step: 1 },
+                ];
+            },
+
+            getCustomPanelHTML: function() {
+                return '';
+            }
+        };
+
+        // ================================================================
+        //  5. 扩展 _0xfabc 类
+        // ================================================================
+
+        function applyMixin(target, mixin) {
+            Object.keys(mixin).forEach(key => {
+                if (!target.prototype[key]) {
+                    target.prototype[key] = mixin[key];
+                }
+            });
+        }
+
+        // -------- 5.1 _0xfabc.Rect --------
+        const rectProto = _0xfabc.Rect.prototype;
+        const origRectInit = rectProto.initialize;
+        rectProto.initialize = function(options) {
+            options = options || {};
+            this.id = options.id || `rect_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+            this._dashType = options._dashType || 'solid';
+            return origRectInit.call(this, options);
+        };
+        rectProto.getPanelTitle = function() {
+            const w = Math.round(this.width * (this.scaleX || 1));
+            const h = Math.round(this.height * (this.scaleY || 1));
+            return `矩形 (${w}×${h})`;
+        };
+        rectProto.getPanelProperties = function() {
+            return [
+                // col 放在最前面，便于代码对齐
+                { col: 4, key: 'left', label: 'X', type: 'number', step: 1 },
+                { col: 4, key: 'width', label: '宽', type: 'number', step: 1 },
+                { col: 4, key: 'flipX', label: '水平翻转', type: 'checkbox' },
+
+                { col: 4, key: 'top', label: 'Y', type: 'number', step: 1 },
+                { col: 4, key: 'height', label: '高', type: 'number', step: 1 },
+                { col: 4, key: 'flipY', label: '垂直翻转', type: 'checkbox' },
+
+                { col: 4, key: 'angle', label: '旋转', type: 'number', min: 0, max: 360 },
+                { col: 4, type: 'dummy' },
+                { col: 4, key: 'lockMovementX', label: '锁定', type: 'checkbox' },
+
+                { type: 'divider', label: '样式设置' },
+                { col: 4, key: 'fill', label: '填充', type: 'color' },
+                { col: 4, key: 'stroke', label: '边框', type: 'color' },
+                { col: 4, key: 'strokeWidth', label: '边框宽', type: 'number', step: 0.5 },
+                { col: 6, key: 'opacity', label: '透明度', type: 'range', min: 0, max: 1, step: 0.01 },
+
+                { type: 'divider', label: '高级控制' },
+                {
+                    col: 12,
+                    key: 'strokeDashArray',
+                    label: '虚线样式',
+                    type: 'radio',
+                    options: [
+                        { value: 'solid', label: '实线' },
+                        { value: 'dash', label: '虚线' },
+                        { value: 'dot', label: '点线' }
+                    ]
+                },
+                { col: 2, label: '随机颜色', type: 'button', btnClass: 'primary', action: 'randomColor' },
+                { col: 2, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
+            ];
+        };
+        applyMixin(_0xfabc.Rect, panelMixin);
+        const origRectGetHTML = rectProto.getPanelHTML;
+        rectProto.getPanelHTML = function() {
+            const w = Math.round(this.width * (this.scaleX || 1));
+            const h = Math.round(this.height * (this.scaleY || 1));
+            this._area = `${w * h} px²`;
+            this._perimeter = `${2 * (w + h)} px`;
+            if (this.strokeDashArray && Array.isArray(this.strokeDashArray)) {
+                if (this.strokeDashArray[0] === 5 && this.strokeDashArray[1] === 5) {
+                    this._dashType = 'dash';
+                } else if (this.strokeDashArray[0] === 2 && this.strokeDashArray[1] === 4) {
+                    this._dashType = 'dot';
+                } else {
+                    this._dashType = 'solid';
+                }
+            } else {
+                this._dashType = 'solid';
+            }
+            return origRectGetHTML.call(this);
+        };
+
+        // -------- 5.2 _0xfabc.Circle --------
+        const circleProto = _0xfabc.Circle.prototype;
+        const origCircleInit = circleProto.initialize;
+        circleProto.initialize = function(options) {
+            options = options || {};
+            this.id = options.id || `circle_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+            return origCircleInit.call(this, options);
+        };
+        circleProto.getPanelTitle = function() {
+            return `圆形 (半径: ${this.radius})`;
+        };
+        circleProto.getPanelProperties = function() {
+            return [
+                { col: 4, key: 'left', label: 'X', type: 'number', step: 1 },
+                { col: 4, key: 'radius', label: '半径', type: 'number', step: 1 },
+                { col: 4, type: 'dummy' },
+
+                { col: 4, key: 'top', label: 'Y', type: 'number', step: 1 },
+                { col: 4, type: 'dummy' },
+
+                { col: 4, key: 'lockMovementX', label: '锁定', type: 'checkbox' },
+                { col: 8, type: 'dummy' },
+
+                { type: 'divider', label: '样式设置' },
+                { col: 4, key: 'fill', label: '填充', type: 'color' },
+                { col: 4, key: 'stroke', label: '边框', type: 'color' },
+                { col: 4, key: 'strokeWidth', label: '边框宽', type: 'number', step: 0.5 },
+
+                { type: 'divider', label: '快捷操作' },
+                { col: 2, label: '随机颜色', type: 'button', btnClass: 'primary', action: 'randomColor' },
+                { col: 2, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
+            ];
+        };
+        applyMixin(_0xfabc.Circle, panelMixin);
+        const origCircleGetHTML = circleProto.getPanelHTML;
+        circleProto.getPanelHTML = function() {
+            return origCircleGetHTML.call(this);
+        };
+
+        // -------- 5.3 _0xfabc.Triangle --------
+        const triProto = _0xfabc.Triangle.prototype;
+        const origTriInit = triProto.initialize;
+        triProto.initialize = function(options) {
+            options = options || {};
+            this.id = options.id || `tri_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+            return origTriInit.call(this, options);
+        };
+        triProto.getPanelTitle = function() { return `三角形`; };
+        triProto.getPanelProperties = function() {
+            return [
+                { col: 4, key: 'left', label: 'X', type: 'number', step: 1 },
+                { col: 4, key: 'width', label: '底边', type: 'number', step: 1 },
+                { col: 4, key: 'flipX', label: '水平翻转', type: 'checkbox' },
+
+                { col: 4, key: 'top', label: 'Y', type: 'number', step: 1 },
+                { col: 4, key: 'height', label: '高度', type: 'number', step: 1 },
+                { col: 4, key: 'flipY', label: '垂直翻转', type: 'checkbox' },
+
+                { col: 4, key: 'angle', label: '旋转', type: 'range', min: 0, max: 360 },
+                { col: 4, type: 'dummy' },
+                { col: 4, key: 'lockMovementX', label: '锁定', type: 'checkbox' },
+
+                { type: 'divider', label: '样式设置' },
+                { col: 4, key: 'fill', label: '填充', type: 'color' },
+                { col: 4, key: 'stroke', label: '边框', type: 'color' },
+                { col: 4, key: 'strokeWidth', label: '边框宽', type: 'number', step: 0.5 },
+
+                { type: 'divider', label: '快捷操作' },
+                { col: 2, label: '随机颜色', type: 'button', btnClass: 'primary', action: 'randomColor' },
+                { col: 2, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
+            ];
+        };
+        applyMixin(_0xfabc.Triangle, panelMixin);
+
+        // -------- 5.4 _0xfabc.Image --------
+        const imageProto = _0xfabc.Image.prototype;
+        const origImgInit = imageProto.initialize;
+        imageProto.initialize = function(element, options) {
+            options = options || {};
+            this.id = options.id || `img_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+            return origImgInit.call(this, element, options);
+        };
+        imageProto.getPanelTitle = function() {
+            const name = this._originalElement ? this._originalElement.name || '图片' : '图片';
+            return `🖼️ ${name}`;
+        };
+        imageProto.getPanelProperties = function() {
+            return [
+                { col: 4, key: 'left', label: 'X', type: 'number', step: 1 },
+                { col: 6, key: '_width', label: '宽度', type: 'readonly' },
+                { col: 4, key: 'flipX', label: '水平翻转', type: 'checkbox' },
+
+                { col: 4, key: 'top', label: 'Y', type: 'number', step: 1 },
+                { col: 4, key: '_height', label: '高度', type: 'readonly' },
+                { col: 4, key: 'flipY', label: '垂直翻转', type: 'checkbox' },
+
+                { col: 4, key: 'angle', label: '旋转', type: 'range', min: 0, max: 360 },
+                { col: 4, type: 'dummy' },
+                { col: 4, key: 'lockMovementX', label: '锁定', type: 'checkbox' },
+
+                { type: 'divider', label: '样式设置' },
+                { col: 6, key: 'stroke', label: '边框', type: 'color' },
+                { col: 6, key: 'strokeWidth', label: '边框宽', type: 'number', step: 0.5 },
+
+                { type: 'divider', label: '快捷操作' },
+                { col: 3, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
+            ];
+        };
+        applyMixin(_0xfabc.Image, panelMixin);
+        const origImgGetHTML = imageProto.getPanelHTML;
+        imageProto.getPanelHTML = function() {
+            this._width = `${Math.round(this.width)} px`;
+            this._height = `${Math.round(this.height)} px`;
+            return origImgGetHTML.call(this);
+        };
+
+        // -------- 5.5 _0xfabc.Group --------
+        const groupProto = _0xfabc.Group.prototype;
+        const origGroupInit = groupProto.initialize;
+        groupProto.initialize = function(objects, options) {
+            options = options || {};
+            this.id = options.id || `group_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+            return origGroupInit.call(this, objects, options);
+        };
+        groupProto.getPanelTitle = function() {
+            const count = this._objects ? this._objects.length : 0;
+            return `📦 组合 (${count} 个对象)`;
+        };
+        groupProto.getPanelProperties = function() {
+            return [
+                { col: 4, key: 'left', label: 'X', type: 'number', step: 1 },
+                { col: 4, key: 'width', label: '总宽度', type: 'readonly' },
+                { col: 4, key: '_count', label: '包含对象', type: 'readonly' },
+
+                { col: 4, key: 'top', label: 'Y', type: 'number', step: 1 },
+                { col: 8, type: 'dummy' },
+
+                { col: 4, key: 'angle', label: '旋转', type: 'range', min: 0, max: 360 },
+                { col: 4, type: 'dummy' },
+                { col: 4, key: 'lockMovementX', label: '锁定', type: 'checkbox' },
+
+                { type: 'divider', label: '快捷操作' },
+                { col: 6, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
+            ];
+        };
+        applyMixin(_0xfabc.Group, panelMixin);
+        const origGroupGetHTML = groupProto.getPanelHTML;
+        groupProto.getPanelHTML = function() {
+            this._count = `${this._objects ? this._objects.length : 0} 个`;
+            return origGroupGetHTML.call(this);
+        };
+
+        // ================================================================
+        //  6. 画布初始化
+        // ================================================================
+        const canvas = new _0xfabc.Canvas('canvas', {
+            selection: true,
+            backgroundColor: '#fafafa',
+            renderOnAddRemove: true,
+        });
+        window.canvas = canvas;
+
+        // ================================================================
+        //  7. 选择事件
+        // ================================================================
+        canvas.on('selection:created', function(e) {
+            const obj = e.selected[0];
+            if (obj) panelManager.show(obj);
+        });
+
+        canvas.on('selection:updated', function(e) {
+            const obj = e.selected[0];
+            if (obj) panelManager.show(obj);
+        });
+
+        canvas.on('selection:cleared', function() {
+            panelManager.hide();
+        });
+
+        canvas.on('object:modified', function(e) {
+            const obj = e.target;
+            if (obj && obj.id === panelManager.currentObject?.id) {
+                panelManager.refresh();
+            }
+        });
+
+        canvas.on('mouse:down', function(e) {
+            if (!e.target) {
+                canvas.discardActiveObject();
+                canvas.renderAll();
+                panelManager.hide();
+            }
+        });
+
+        // ================================================================
+        //  8. 工具函数
+        // ================================================================
+        function getRandomColor() {
+            const colors = ['#4A90D9', '#E74C3C', '#2ECC71', '#F39C12', '#9B59B6', '#1ABC9C', '#E67E22', '#3498DB'];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        window.addRectangle = function() {
+            const rect = new _0xfabc.Rect({
+                left: 100 + Math.random() * 300,
+                top: 100 + Math.random() * 300,
+                width: 80 + Math.random() * 80,
+                height: 60 + Math.random() * 60,
+                fill: getRandomColor(),
+                stroke: '#2C3E50',
+                strokeWidth: 2,
+                rx: Math.random() * 10,
+                ry: Math.random() * 10,
+                _dashType: 'solid',
+            });
+            canvas.add(rect);
+            canvas.setActiveObject(rect);
+            canvas.renderAll();
+        };
+
+        window.addCircle = function() {
+            const circle = new _0xfabc.Circle({
+                left: 100 + Math.random() * 300,
+                top: 100 + Math.random() * 300,
+                radius: 30 + Math.random() * 40,
+                fill: getRandomColor(),
+                stroke: '#2C3E50',
+                strokeWidth: 2,
+            });
+            canvas.add(circle);
+            canvas.setActiveObject(circle);
+            canvas.renderAll();
+        };
+
+        window.addTriangle = function() {
+            const tri = new _0xfabc.Triangle({
+                left: 100 + Math.random() * 300,
+                top: 100 + Math.random() * 300,
+                width: 70 + Math.random() * 60,
+                height: 70 + Math.random() * 60,
+                fill: getRandomColor(),
+                stroke: '#2C3E50',
+                strokeWidth: 2,
+            });
+            canvas.add(tri);
+            canvas.setActiveObject(tri);
+            canvas.renderAll();
+        };
+
+        window.addGroup = function() {
+            const activeObjects = canvas.getActiveObjects();
+            if (activeObjects.length < 2) {
+                alert('请至少选中两个对象再组合');
+                return;
+            }
+            const rect = canvas.getActiveObject().getBoundingRect();
+            const selection = new _0xfabc.ActiveSelection(activeObjects, { canvas: canvas });
+            const newGroup = selection.toGroup();
+            newGroup.set({
+                id: `group_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+                left: rect.left,
+                top: rect.top,
+            });
+            canvas.setActiveObject(newGroup);
+            canvas.renderAll();
+        };
+
+        window.clearAll = function() {
+            if (canvas.getObjects().length === 0) return;
+            if (!confirm('确定要清空所有对象吗？')) return;
+            canvas.clear();
+            canvas.backgroundColor = '#fafafa';
+            canvas.renderAll();
+            panelManager.hide();
+            document.getElementById('statusInfo').textContent = '已清空画布';
+        };
+
+        // ================================================================
+        //  9. 图片上传功能
+        // ================================================================
+        function addImageFromURL(url, fileName) {
+            _0xfabc.Image.fromURL(url, function(img) {
+                if (!img) {
+                    console.error('图片加载失败');
+                    document.getElementById('statusInfo').textContent = '❌ 图片加载失败';
+                    return;
+                }
+                img.id = `img_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+                let w = img.width;
+                let h = img.height;
+                const maxW = canvas.width * 0.8;
+                const maxH = canvas.height * 0.8;
+                let scale = 1;
+                if (w > maxW) scale = maxW / w;
+                if (h * scale > maxH) scale = maxH / h;
+                if (scale < 1) {
+                    img.scaleX = scale;
+                    img.scaleY = scale;
+                    w = img.width * scale;
+                    h = img.height * scale;
+                }
+                img.left = (canvas.width - w) / 2;
+                img.top = (canvas.height - h) / 2;
+                canvas.add(img);
+                canvas.setActiveObject(img);
+                canvas.renderAll();
+                document.getElementById('statusInfo').textContent = `✅ 已上传: ${fileName || '图片'}`;
+            }, { crossOrigin: 'anonymous' });
+        }
+
+        window.handleImageUpload = function(event) {
+            const files = event.target.files;
+            if (!files.length) return;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (!file.type.startsWith('image/')) continue;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    addImageFromURL(e.target.result, file.name);
+                };
+                reader.readAsDataURL(file);
+            }
+            event.target.value = '';
+        };
+
+        // 拖拽上传
+        const dropOverlay = document.getElementById('drop-overlay');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+
+        document.addEventListener('dragover', function(e) { e.preventDefault(); });
+        document.addEventListener('drop', function(e) { e.preventDefault(); });
+
+        canvasWrapper.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropOverlay.classList.add('active');
+        });
+
+        canvasWrapper.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!canvasWrapper.contains(e.relatedTarget)) {
+                dropOverlay.classList.remove('active');
+            }
+        });
+
+        canvasWrapper.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropOverlay.classList.remove('active');
+            const files = e.dataTransfer.files;
+            if (!files.length) return;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (!file.type.startsWith('image/')) continue;
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    addImageFromURL(ev.target.result, file.name);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // ================================================================
+        //  10. 创建示例
+        // ================================================================
+        function createDemoShapes() {
+            const rect = new _0xfabc.Rect({
+                left: 80, top: 80, width: 150, height: 100,
+                fill: '#4A90D9', stroke: '#2C3E50', strokeWidth: 2, rx: 8, ry: 8,
+                strokeDashArray: [5, 5],
+                _dashType: 'dash',
+            });
+            const circle = new _0xfabc.Circle({
+                left: 320, top: 160, radius: 55,
+                fill: '#E74C3C', stroke: '#2C3E50', strokeWidth: 2
+            });
+            const triangle = new _0xfabc.Triangle({
+                left: 520, top: 120, width: 100, height: 90,
+                fill: '#2ECC71', stroke: '#2C3E50', strokeWidth: 2
+            });
+            const rect2 = new _0xfabc.Rect({
+                left: 400, top: 340, width: 100, height: 80,
+                fill: '#9B59B6', stroke: '#2C3E50', strokeWidth: 2, rx: 5, ry: 5,
+                lockMovementX: false, lockMovementY: false, lockRotation: false,
+                flipX: false, flipY: false,
+                _dashType: 'solid',
+            });
+            canvas.add(rect, circle, triangle, rect2);
+            canvas.renderAll();
+            document.getElementById('statusInfo').textContent =
+                `已加载 ${canvas.getObjects().length} 个对象 | 点击图形查看属性 | 代码已优化`;
+        }
+
+        // ================================================================
+        //  11. 启动
+        // ================================================================
+        createDemoShapes();
+        window.addEventListener('resize', function() { canvas.renderAll(); });
+        console.log('✅ _0xfabc.js 面板系统已启动 (代码优化版)');
+        console.log('💡 col 属性已移至对象开头，便于代码对齐');
+        console.log('💡 编辑框对齐问题已修复');
+    </script>
+</body>
+
+</html>

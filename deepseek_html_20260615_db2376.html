@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Fabric.js 矢量编辑器 - 毫米标尺 | 专业矢量绘图</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <style>
+    * {
+      user-select: none;
+    }
+    :root {
+      --panel-bg: #111827;
+      --panel: #1f2937;
+      --accent: #3b82f6;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --menu: #0b1020ee;
+      --ruler-bg: #0b1020;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: var(--panel-bg);
+      color: var(--text);
+      font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100%;
+    }
+    .toolbar {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      padding: 0.5rem 0.75rem;
+      background: var(--panel);
+      border-bottom: 1px solid #374151;
+      flex-wrap: wrap;
+    }
+    .toolbar button, .toolbar input, .toolbar label {
+      border: 1px solid #374151;
+      background: #0f172a;
+      color: var(--text);
+      padding: 0.4rem 0.6rem;
+      border-radius: 0.5rem;
+      font-size: 0.85rem;
+    }
+    .toolbar button {
+      cursor: pointer;
+    }
+    .toolbar button:hover {
+      border-color: var(--accent);
+    }
+    .toolbar .sep {
+      width: 1px;
+      height: 24px;
+      background: #374151;
+      margin: 0 0.25rem;
+    }
+    .stage {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      grid-template-rows: 28px 1fr;
+      position: relative;
+    }
+    .ruler-x {
+      grid-column: 2;
+      grid-row: 1;
+      background: var(--ruler-bg);
+      border-bottom: 1px solid #2d3a4e;
+      display: block;
+      width: 100%;
+      height: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .ruler-y {
+      grid-column: 1;
+      grid-row: 2;
+      background: var(--ruler-bg);
+      border-right: 1px solid #2d3a4e;
+      width: 48px;
+      height: 100%;
+      display: block;
+      position: relative;
+    }
+    .corner {
+      grid-column: 1;
+      grid-row: 1;
+      background: #0b1020;
+      border-right: 1px solid #2d3a4e;
+      border-bottom: 1px solid #2d3a4e;
+    }
+    .canvas-wrap {
+      grid-column: 2;
+      grid-row: 2;
+      position: relative;
+      overflow: hidden;
+      background: #0a0f1a;
+      cursor: default;
+    }
+    .canvas-wrap.panning {
+      cursor: grabbing;
+    }
+    .canvas-wrap.grab {
+      cursor: grab;
+    }
+    canvas#c {
+      display: block;
+      outline: none;
+    }
+    .ctx {
+      position: fixed;
+      min-width: 160px;
+      background: var(--menu);
+      backdrop-filter: blur(8px);
+      border: 1px solid #1f2937;
+      border-radius: 0.5rem;
+      display: none;
+      z-index: 1000;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+    .ctx ul {
+      list-style: none;
+      margin: 0;
+      padding: 0.25rem;
+    }
+    .ctx li {
+      padding: 0.4rem 0.8rem;
+      border-radius: 0.4rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .ctx li:hover {
+      background: #111827;
+    }
+    .hint {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .coord-info {
+      background: #0f172a;
+      padding: 0.2rem 0.6rem;
+      border-radius: 1rem;
+      font-family: monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.3px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="toolbar">
+    <button id="addRect">矩形</button>
+    <button id="addCircle">圆形</button>
+    <button id="addText">文本</button>
+    <span class="sep"></span>
+    <label>画布尺寸 (mm)：
+      <input id="workW_mm" type="number" value="210" step="1" style="width:70px"> ×
+      <input id="workH_mm" type="number" value="297" step="1" style="width:70px">
+    </label>
+    <button id="applySize">应用尺寸</button>
+    <span class="sep"></span>
+    <span class="hint" style="background:#1e293b; padding:0 8px; border-radius:12px;">DPI: 600 (X/Y)</span>
+    <div style="margin-left:auto; display:flex; gap:12px; align-items:center;">
+      <span class="hint">缩放: <span id="zoomPct">100%</span></span>
+      <span class="hint">视图偏移: <span id="viewXY">0,0</span> </span>
+      <span class="coord-info">鼠标坐标: <span id="mouseCoord">0.00, 0.00</span> </span>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="corner"></div>
+    <canvas id="rulerX" class="ruler-x" width="100%" height="28"></canvas>
+    <canvas id="rulerY" class="ruler-y" width="48" height="100%"></canvas>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="c"></canvas>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="dist/fabric.min.js"></script>
+    <script src="lib/aligning_guidelines.js"></script>
+<script>
+  (function(){
+    // ==================== 常量定义 ====================
+    const DPI = 600;                
+    const MM_PER_INCH = 25.4;
+    const PX_PER_MM = DPI / MM_PER_INCH;   // 约 23.622 像素/mm
+    
+    // 工作区物理尺寸 (毫米)
+    let workWidthMM = 210;   
+    let workHeightMM = 297;
+    
+    let workWPx = workWidthMM * PX_PER_MM;
+    let workHPx = workHeightMM * PX_PER_MM;
+    
+    // DOM 元素
+    const $wrap = $('#canvasWrap');
+    const canvasEl = document.getElementById('c');
+    const canvas = new fabric.Canvas(canvasEl, {
+      preserveObjectStacking: true,
+      fireRightClick: true,
+      stopContextMenu: true,
+      selection: true,
+      backgroundColor: '#0a0f1a'
+    });
+    
+    // 标尺元素
+    const rulerXCanvas = document.getElementById('rulerX');
+    const rulerYCanvas = document.getElementById('rulerY');
+    let rctxX = rulerXCanvas.getContext('2d');
+    let rctxY = rulerYCanvas.getContext('2d');
+    let lastMouseWorldMM = { x: null, y: null };
+    
+    // 光标样式控制
+    const $canvasWrap = $('.canvas-wrap');
+    
+    // ---------- 辅助函数 ----------
+    function mmToPx(mm) { return mm * PX_PER_MM; }
+    function pxToMm(px) { return px / PX_PER_MM; }
+    
+    function worldPxToScreen(worldPxX, worldPxY) {
+      const point = new fabric.Point(worldPxX, worldPxY);
+      const transformed = fabric.util.transformPoint(point, canvas.viewportTransform);
+      return { x: transformed.x, y: transformed.y };
+    }
+    
+    function screenToWorldPx(screenX, screenY) {
+      const inverted = fabric.util.invertTransform(canvas.viewportTransform);
+      const point = new fabric.Point(screenX, screenY);
+      const worldPx = fabric.util.transformPoint(point, inverted);
+      return { x: worldPx.x, y: worldPx.y };
+    }
+    
+    function getMouseWorldMM(opt) {
+      const pointer = canvas.getPointer(opt.e);
+      const mmX = pxToMm(pointer.x);
+      const mmY = pxToMm(pointer.y);
+      return { x: mmX, y: mmY };
+    }
+    
+    // ---------- 自适应居中最大化显示 ----------
+    function centerAndFitCanvas() {
+      const containerWidth = $wrap.width();
+      const containerHeight = $wrap.height();
+      if (containerWidth <= 0 || containerHeight <= 0) return;
+      
+      const workPxW = workWPx;
+      const workPxH = workHPx;
+      
+      let scaleX = containerWidth / workPxW;
+      let scaleY = containerHeight / workPxH;
+      let zoom = Math.min(scaleX, scaleY) * 0.92;
+      zoom = Math.min(5, Math.max(0.1, zoom));
+      
+      canvas.setZoom(zoom);
+      
+      const afterZoomWorkWidth = workPxW * zoom;
+      const afterZoomWorkHeight = workPxH * zoom;
+      const offsetX = (containerWidth - afterZoomWorkWidth) / 2;
+      const offsetY = (containerHeight - afterZoomWorkHeight) / 2;
+      
+      console.log("containerWidth:", containerWidth, containerHeight);
+      console.log("afterZoomWorkWidth:", afterZoomWorkWidth, afterZoomWorkHeight);
+      console.log("centerAndFitCanvas:", offsetX, offsetY);
+      let vpt = canvas.viewportTransform;
+      if (vpt) {
+        vpt[4] = offsetX;
+        vpt[5] = offsetY;
+        canvas.setViewportTransform(vpt);
+      } else {
+        canvas.setViewportTransform([zoom, 0, 0, zoom, offsetX, offsetY]);
+      }
+      canvas.calcOffset();
+      canvas.requestRenderAll();
+      console.log("canvas._offset:", canvas._offset);
+        initAligningGuidelines(canvas);
+
+      updateHUD();
+      drawRulers(lastMouseWorldMM.x !== null ? lastMouseWorldMM : null);
+    }
+    
+    function fitCanvasSize() {
+      const width = $wrap.width();
+      const height = $wrap.height();
+      canvas.setWidth(width);
+      canvas.setHeight(height);
+      canvas.calcOffset();
+      drawRulers(lastMouseWorldMM.x !== null ? lastMouseWorldMM : null);
+      updateHUD();
+    }
+    
+    // ==================== 画布边界优化：清晰可见的工作区矩形 ====================
+    let workAreaRect = null;
+    
+    function initCanvasLayers() {
+      workAreaRect = new fabric.Rect({
+        left: 0, top: 0, width: workWPx, height: workHPx,
+        fill: 'rgba(255, 255, 255, 1)',
+        stroke: '#facc15',
+        strokeWidth: 2.5,
+        strokeUniform: true,
+        selectable: false, 
+        evented: false, 
+        hasControls: false, 
+        hasBorders: false,
+        excludeFromExport: true,
+        shadow: new fabric.Shadow({
+          color: 'rgba(250, 255, 255, 1)',
+          blur: 8,
+          offsetX: 0,
+          offsetY: 0
+        })
+      });
+      
+      canvas.add(workAreaRect);
+      workAreaRect.bringToFront();
+
+      canvas.requestRenderAll();
+    }
+    
+    function updateWorkAreaSize() {
+      canvas.requestRenderAll();
+    }
+    
+    function setWorkSizeMM(widthMM, heightMM) {
+      workWidthMM = Math.max(20, widthMM);
+      workHeightMM = Math.max(20, heightMM);
+      workWPx = workWidthMM * PX_PER_MM;
+      workHPx = workHeightMM * PX_PER_MM;
+      $('#workW_mm').val(workWidthMM);
+      $('#workH_mm').val(workHeightMM);
+      updateWorkAreaSize();
+      canvas.requestRenderAll();
+      centerAndFitCanvas();
+      drawRulers(lastMouseWorldMM.x !== null ? lastMouseWorldMM : null);
+    }
+    
+    initCanvasLayers();
+    
+    $('#applySize').on('click', () => {
+      let newW = parseFloat($('#workW_mm').val());
+      let newH = parseFloat($('#workH_mm').val());
+      if (isNaN(newW)) newW = 210;
+      if (isNaN(newH)) newH = 297;
+      setWorkSizeMM(newW, newH);
+    });
+    
+    // 添加图形
+    function addShapeInMM(createFn, defaultMMLeft = 30, defaultMMTop = 30) {
+      const pxLeft = mmToPx(defaultMMLeft);
+      const pxTop = mmToPx(defaultMMTop);
+      const obj = createFn(pxLeft, pxTop);
+      canvas.add(obj).setActiveObject(obj);
+      canvas.requestRenderAll();
+    }
+    
+    $('#addRect').on('click', () => {
+      addShapeInMM((pxLeft, pxTop) => 
+        new fabric.Rect({ left: pxLeft, top: pxTop, width: mmToPx(35), height: mmToPx(25), fill: '#fff', stroke: '#000', strokeWidth: 1.5, rx: 3, ry: 3 })
+      , 25, 25);
+    });
+    $('#addCircle').on('click', () => {
+      addShapeInMM((pxLeft, pxTop) => 
+        new fabric.Circle({ left: pxLeft, top: pxTop, radius: mmToPx(20), fill: '#fff', stroke: '#000', strokeWidth: 1.5 })
+      , 80, 50);
+    });
+    $('#addText').on('click', () => {
+      addShapeInMM((pxLeft, pxTop) => 
+        new fabric.IText('可编辑文本', { left: pxLeft, top: pxTop, fill: '#fff', fontSize: mmToPx(5.5), fontFamily: 'system-ui', stroke: '#000', strokeWidth: 0.3 })
+      , 60, 90);
+    });
+    
+    // ----- 滚轮缩放: 鼠标为中心，刻度只显示整数倍 -----
+    canvas.on('mouse:wheel', function(opt) {
+      const e = opt.e;
+      e.preventDefault();
+      const mouseScreen = { x: e.offsetX, y: e.offsetY };
+      const worldPxBefore = screenToWorldPx(mouseScreen.x, mouseScreen.y);
+      
+      let zoom = canvas.getZoom();
+      let delta = e.deltaY > 0 ? 0.95 : 1.05;
+      let newZoom = zoom * delta;
+      newZoom = Math.min(8, Math.max(0.08, newZoom));
+      canvas.zoomToPoint(mouseScreen, newZoom);
+      
+      const worldPxAfter = screenToWorldPx(mouseScreen.x, mouseScreen.y);
+      const deltaXpx = worldPxBefore.x - worldPxAfter.x;
+      const deltaYpx = worldPxBefore.y - worldPxAfter.y;
+      if (Math.abs(deltaXpx) > 0.01 || Math.abs(deltaYpx) > 0.01) {
+        canvas.relativePan(new fabric.Point(deltaXpx, deltaYpx));
+      }
+      updateHUD();
+      drawRulers(lastMouseWorldMM.x !== null ? lastMouseWorldMM : null);
+      canvas.requestRenderAll();
+    });
+    
+    // ---------- 右键拖拽平移 + 光标样式 ----------
+    let isPanning = false;
+    
+    canvas.on('mouse:down', (opt) => {
+      if (opt.e.button === 2 && !opt.target) {
+        isPanning = true;
+        canvas.selection = false;
+        $canvasWrap.addClass('panning').removeClass('grab');
+        opt.e.preventDefault();
+      }
+    });
+    
+    canvas.on('mouse:move', (opt) => {
+      if (isPanning && opt.e) {
+        const dx = opt.e.movementX;
+        const dy = opt.e.movementY;
+        if (dx !== 0 || dy !== 0) {
+          canvas.relativePan(new fabric.Point(dx, dy));
+          drawRulers(lastMouseWorldMM.x !== null ? lastMouseWorldMM : null);
+          updateHUD();
+        }
+      }
+      updateMouseMM(opt);
+    });
+    
+    canvas.on('mouse:up', () => {
+      if (isPanning) {
+        isPanning = false;
+        canvas.selection = true;
+        $canvasWrap.removeClass('panning').addClass('grab');
+      }
+    });
+    
+    // 鼠标悬停时显示抓手提示（未拖拽时）
+    canvas.on('mouse:over', () => {
+      if (!isPanning) {
+        $canvasWrap.addClass('grab');
+      }
+    });
+    canvas.on('mouse:out', () => {
+      if (!isPanning) {
+        $canvasWrap.removeClass('grab');
+      }
+    });
+    
+    canvas.on('mouse:leave', () => {
+      drawRulers(null);
+      $('#mouseCoord').text('— , —');
+      lastMouseWorldMM = { x: null, y: null };
+      if (!isPanning) {
+        $canvasWrap.removeClass('grab panning');
+      }
+    });
+    
+    function updateMouseMM(opt) {
+      if (!opt || !opt.e) return;
+      const pointer = (opt.e);
+      const mmCoord = getMouseWorldMM(opt);
+      if (isNaN(mmCoord.x) || isNaN(mmCoord.y)) return;
+      lastMouseWorldMM = { x: mmCoord.x, y: mmCoord.y };
+      //$('#mouseCoord').text(`${mmCoord.x.toFixed(2)}, ${mmCoord.y.toFixed(2)}`);
+      $('#mouseCoord').text(`${pointer.x.toFixed(0)}, ${pointer.y.toFixed(0)}`);
+      drawRulers(lastMouseWorldMM);
+    }
+    
+    // 旋转吸附90度
+    canvas.on('object:rotating', e => {
+      const obj = e.target;
+      if (!obj) return;
+      const center = obj.getCenterPoint();
+      let snapped = Math.round(obj.angle / 90) * 90;
+      snapped = ((snapped % 360) + 360) % 360;
+      if (Math.abs(snapped - obj.angle) > 0.5) {
+        obj.set('angle', snapped);
+        obj.setPositionByOrigin(center, 'center', 'center');
+        canvas.requestRenderAll();
+      }
+    });
+    
+    // 移动吸附 5mm
+    const SNAP_MM = 5;
+    function snapToGridMM(obj) {
+      if (obj.left != null && obj.top != null) {
+        let leftMM = pxToMm(obj.left);
+        let topMM = pxToMm(obj.top);
+        let snappedLeftMM = Math.round(leftMM / SNAP_MM) * SNAP_MM;
+        let snappedTopMM = Math.round(topMM / SNAP_MM) * SNAP_MM;
+        let newLeftPx = mmToPx(snappedLeftMM);
+        let newTopPx = mmToPx(snappedTopMM);
+        if (Math.abs(obj.left - newLeftPx) > 0.1) obj.set('left', newLeftPx);
+        if (Math.abs(obj.top - newTopPx) > 0.1) obj.set('top', newTopPx);
+      }
+    }
+    canvas.on('object:moving', e => {
+      //snapToGridMM(e.target);
+    });
+    
+    // ==================== 标尺绘制 (只显示整除的mm刻度，简洁美观) ====================
+    function resizeRulerCanvases() {
+      const wrapW = $wrap.width();
+      const wrapH = $wrap.height();
+      rulerXCanvas.width = wrapW;
+      rulerXCanvas.height = 28;
+      rulerYCanvas.width = 48;
+      rulerYCanvas.height = wrapH;
+      rulerXCanvas.style.width = `${wrapW}px`;
+      rulerXCanvas.style.height = `28px`;
+      rulerYCanvas.style.width = `48px`;
+      rulerYCanvas.style.height = `${wrapH}px`;
+      rctxX = rulerXCanvas.getContext('2d');
+      rctxY = rulerYCanvas.getContext('2d');
+    }
+    
+    // 获取合适的刻度步长，确保显示5或10的倍数
+    function getOptimalMMStep(zoom) {
+      const mmScreenPx = zoom * PX_PER_MM;
+      // 优先显示 10mm 刻度，如果过密则显示 20mm，过稀则显示 5mm
+      let stepMM = 10;
+      if (mmScreenPx * 10 > 120) stepMM = 5;
+      if (mmScreenPx * 5 < 25) stepMM = 20;
+      if (mmScreenPx * 2 < 15) stepMM = 50;
+      if (mmScreenPx * 10 < 18) stepMM = 100;
+      return stepMM;
+    }
+    
+    function drawRulers(cursorWorldMM) {
+      if (!canvas || !canvas.viewportTransform) return;
+      resizeRulerCanvases();
+      const zoom = canvas.getZoom();
+      const rulerW = rulerXCanvas.width;
+      const rulerH = rulerYCanvas.height;
+      
+      const originScreen = worldPxToScreen(0, 0);
+      let stepMM = getOptimalMMStep(zoom);
+      
+      // X轴标尺
+      rctxX.clearRect(0, 0, rulerW, 28);
+      rctxX.fillStyle = '#0b1020';
+      rctxX.fillRect(0, 0, rulerW, 28);
+      rctxX.strokeStyle = '#5c6e9e';
+      rctxX.fillStyle = '#d1dbf5';
+      rctxX.font = '10px "Segoe UI", monospace';
+      rctxX.lineWidth = 1;
+      
+      const worldStartPxX = screenToWorldPx(0, 0).x;
+      const worldStartMM = pxToMm(worldStartPxX);
+      let firstTickMM = Math.ceil(worldStartMM / stepMM) * stepMM;
+      const endWorldMM = pxToMm(screenToWorldPx(rulerW, 0).x);
+      
+      // 只显示整除的刻度（stepMM 本身就是5或10的倍数）
+      for (let mm = firstTickMM - stepMM; mm <= endWorldMM + stepMM; mm += stepMM) {
+        const pxCoord = mmToPx(mm);
+        const screenPos = worldPxToScreen(pxCoord, 0).x;
+        if (screenPos >= 0 && screenPos <= rulerW) {
+          rctxX.beginPath();
+          rctxX.moveTo(screenPos + 0.5, 28);
+          rctxX.lineTo(screenPos + 0.5, 10);
+          rctxX.stroke();
+          let label = Math.abs(mm) < 0.1 ? "0" : mm.toFixed(0);
+          rctxX.fillText(label, screenPos + 3, 22);
+        }
+      }
+      
+      // 零点高亮标记
+      if (originScreen.x >= 0 && originScreen.x <= rulerW) {
+        rctxX.fillStyle = '#facc15';
+        rctxX.beginPath();
+        rctxX.moveTo(originScreen.x - 4, 28);
+        rctxX.lineTo(originScreen.x, 19);
+        rctxX.lineTo(originScreen.x + 4, 28);
+        rctxX.fill();
+        rctxX.fillStyle = '#ffd966';
+        rctxX.fillRect(originScreen.x - 1, 14, 2, 8);
+      }
+      
+      // Y轴标尺
+      rctxY.clearRect(0, 0, 48, rulerH);
+      rctxY.fillStyle = '#0b1020';
+      rctxY.fillRect(0, 0, 48, rulerH);
+      rctxY.strokeStyle = '#5c6e9e';
+      rctxY.fillStyle = '#d1dbf5';
+      rctxY.font = '10px monospace';
+      rctxY.lineWidth = 1;
+      
+      const worldStartPxY = screenToWorldPx(0, 0).y;
+      const worldStartMMY = pxToMm(worldStartPxY);
+      let firstTickMMY = Math.ceil(worldStartMMY / stepMM) * stepMM;
+      const endWorldMMY = pxToMm(screenToWorldPx(0, rulerH).y);
+      
+      for (let mm = firstTickMMY - stepMM; mm <= endWorldMMY + stepMM; mm += stepMM) {
+        const pxCoord = mmToPx(mm);
+        const screenPosY = worldPxToScreen(0, pxCoord).y;
+        if (screenPosY >= 0 && screenPosY <= rulerH) {
+          rctxY.beginPath();
+          rctxY.moveTo(48, screenPosY + 0.5);
+          rctxY.lineTo(14, screenPosY + 0.5);
+          rctxY.stroke();
+          rctxY.save();
+          rctxY.translate(11, screenPosY - 2);
+          rctxY.rotate(-Math.PI / 2);
+          let label = Math.abs(mm) < 0.1 ? "0" : mm.toFixed(0);
+          rctxY.fillText(label, 0, 0);
+          rctxY.restore();
+        }
+      }
+      
+      // Y轴零点标记
+      if (originScreen.y >= 0 && originScreen.y <= rulerH) {
+        rctxY.fillStyle = '#facc15';
+        rctxY.beginPath();
+        rctxY.moveTo(48, originScreen.y - 4);
+        rctxY.lineTo(38, originScreen.y);
+        rctxY.lineTo(48, originScreen.y + 4);
+        rctxY.fill();
+        rctxY.fillRect(30, originScreen.y - 1, 12, 2);
+      }
+      
+      // 鼠标红线
+      if (cursorWorldMM && typeof cursorWorldMM.x === 'number' && isFinite(cursorWorldMM.x)) {
+        const screenCursor = worldPxToScreen(mmToPx(cursorWorldMM.x), mmToPx(cursorWorldMM.y));
+        if (screenCursor.x >= 0 && screenCursor.x <= rulerW) {
+          rctxX.beginPath();
+          rctxX.strokeStyle = '#f87171';
+          rctxX.lineWidth = 1.5;
+          rctxX.moveTo(screenCursor.x + 0.5, 0);
+          rctxX.lineTo(screenCursor.x + 0.5, 28);
+          rctxX.stroke();
+          rctxX.fillStyle = '#f87171cc';
+          rctxX.font = 'bold 9px monospace';
+          rctxX.fillText(`${cursorWorldMM.x.toFixed(1)}`, screenCursor.x + 5, 14);
+        }
+        if (screenCursor.y >= 0 && screenCursor.y <= rulerH) {
+          rctxY.beginPath();
+          rctxY.strokeStyle = '#f87171';
+          rctxY.lineWidth = 1.5;
+          rctxY.moveTo(0, screenCursor.y + 0.5);
+          rctxY.lineTo(48, screenCursor.y + 0.5);
+          rctxY.stroke();
+          rctxY.save();
+          rctxY.translate(12, screenCursor.y - 2);
+          rctxY.rotate(-Math.PI/2);
+          rctxY.font = 'bold 9px monospace';
+          rctxY.fillText(`${cursorWorldMM.y.toFixed(1)}`, 0, 0);
+          rctxY.restore();
+        }
+      }
+    }
+    
+    function updateHUD() {
+      const zoom = canvas.getZoom();
+      $('#zoomPct').text(Math.round(zoom * 100) + '%');
+      if (canvas.viewportTransform) {
+        const vpt = canvas.viewportTransform;
+        const originXPx = -vpt[4] / zoom;
+        const originYPx = -vpt[5] / zoom;
+        const originXmm = pxToMm(originXPx);
+        const originYmm = pxToMm(originYPx);
+        //$('#viewXY').text(`${originXmm.toFixed(1)}, ${originYmm.toFixed(1)}`);
+        $('#viewXY').text(`${originXPx.toFixed(1)}, ${originYPx.toFixed(1)}`);
+      }
+    }
+    
+    canvas.on('after:render', () => {
+      drawRulers(lastMouseWorldMM.x !== null ? lastMouseWorldMM : null);
+    });
+    canvas.on('object:modified', () => {
+      drawRulers(lastMouseWorldMM.x !== null ? lastMouseWorldMM : null);
+    });
+    window.addEventListener('resize', () => {
+      fitCanvasSize();
+      centerAndFitCanvas();
+      drawRulers(lastMouseWorldMM.x !== null ? lastMouseWorldMM : null);
+    });
+    
+    // 启动
+    setWorkSizeMM(210, 297);
+    setTimeout(() => {
+      fitCanvasSize();
+      centerAndFitCanvas();
+      canvas.renderAll();
+      updateHUD();
+      drawRulers(null);
+      lastMouseWorldMM = { x: null, y: null };
+      $canvasWrap.addClass('grab');
+    }, 80);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fabric.js 智能对齐与间距布局</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js">
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #f0f2f5;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.10);
+      padding: 30px;
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .desc {
+      color: #64748b;
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+      padding-left: 16px;
+      border-left: 4px solid #3b82f6;
+    }
+
+    .canvas-box {
+      background: #fafcff;
+      border-radius: 16px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: center;
+    }
+
+    #canvas {
+      border-radius: 12px;
+      border: 1px solid #d1d9e6;
+      background: white;
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .toolbar {
+      margin-top: 20px;
+      background: #f8fafc;
+      border-radius: 40px;
+      padding: 14px 24px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+    }
+
+    .toolbar-section {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      padding-right: 16px;
+      border-right: 1px solid #e2e8f0;
+    }
+
+    .toolbar-section:last-child {
+      border-right: none;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .btn-group-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #475569;
+      margin-right: 2px;
+    }
+
+    .btn {
+      background: white;
+      border: 1px solid #d1d9e6;
+      padding: 4px 12px;
+      border-radius: 30px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #2563eb;
+      border-color: #2563eb;
+    }
+
+    .btn-success {
+      background: #22c55e;
+      border-color: #22c55e;
+      color: white;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #16a34a;
+      border-color: #16a34a;
+    }
+
+    .btn-purple {
+      background: #a855f7;
+      border-color: #a855f7;
+      color: white;
+    }
+
+    .btn-purple:hover:not(:disabled) {
+      background: #9333ea;
+      border-color: #9333ea;
+    }
+
+    .spacer-group {
+      display: flex;
+      align-items: center;
+      gap: 6px 12px;
+      flex-wrap: wrap;
+      background: white;
+      padding: 3px 14px 3px 10px;
+      border-radius: 40px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .spacer-group .spacer-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .spacer-group label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .spacer-group input {
+      width: 56px;
+      padding: 3px 5px;
+      border: 1px solid #d1d9e6;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      text-align: center;
+      outline: none;
+      background: white;
+    }
+
+    .spacer-group input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .spacer-divider {
+      color: #cbd5e1;
+      font-weight: 300;
+    }
+
+    .btn-apply {
+      background: #3b82f6;
+      border: none;
+      color: white;
+      padding: 3px 14px;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-apply:hover:not(:disabled) {
+      background: #2563eb;
+    }
+
+    .btn-apply:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .btn-apply-small {
+      font-size: 0.7rem;
+      padding: 2px 10px;
+      background: #e2e8f0;
+      border: none;
+      border-radius: 30px;
+      color: #1e293b;
+      cursor: pointer;
+      transition: 0.15s;
+      font-weight: 500;
+    }
+
+    .btn-apply-small:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-apply-small:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .status {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 12px;
+      padding: 0 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .status-right {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 10px;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .badge-blue {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .badge-green {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .badge-purple {
+      background: #f3e8ff;
+      color: #7e22ce;
+    }
+
+    @media (max-width: 700px) {
+      .container {
+        padding: 16px;
+      }
+
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        border-radius: 20px;
+      }
+
+      .toolbar-section {
+        border-right: none;
+        padding-right: 0;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 10px;
+        justify-content: center;
+      }
+
+      .toolbar-section:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .btn-group {
+        justify-content: center;
+      }
+
+      .spacer-group {
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .status {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>📐 智能对齐 &amp; 间距布局</h1>
+    <div class="desc">选择多个对象 → 对齐激活 · 类选筛选 · 独立水平/垂直均匀排布</div>
+
+    <div class="canvas-box">
+      <canvas id="canvas" width="800" height="480"></canvas>
+    </div>
+
+    <div class="toolbar">
+      <!-- 对齐 -->
+      <div class="toolbar-section">
+        <div class="btn-group">
+          <span class="btn-group-label">对齐</span>
+          <button class="btn" id="alignLeft" disabled>⬅左</button>
+          <button class="btn" id="alignCenter" disabled>⟷中</button>
+          <button class="btn" id="alignRight" disabled>➡右</button>
+          <button class="btn" id="alignTop" disabled>⬆顶</button>
+          <button class="btn" id="alignBottom" disabled>⬇底</button>
+        </div>
+      </div>
+
+      <!-- 间距 -->
+      <div class="toolbar-section">
+        <div class="spacer-group">
+          <div class="spacer-item">
+            <label>↔ <input type="number" id="hSpacing" value="30" min="0" step="2"></label>
+            <button class="btn-apply-small" id="applyHSpace">水平</button>
+          </div>
+          <span class="spacer-divider">|</span>
+          <div class="spacer-item">
+            <label>↕ <input type="number" id="vSpacing" value="30" min="0" step="2"></label>
+            <button class="btn-apply-small" id="applyVSpace">垂直</button>
+          </div>
+          <button class="btn-apply" id="applyBoth">智能</button>
+        </div>
+      </div>
+
+      <!-- 类选 & 均匀排布 -->
+      <div class="toolbar-section">
+        <div class="btn-group">
+          <span class="btn-group-label">类选</span>
+          <button class="btn btn-success" id="selectRect">▭ 矩形</button>
+          <button class="btn btn-purple" id="selectCircle">● 圆形</button>
+          <button class="btn" id="selectTriangle">△ 三角</button>
+          <button class="btn" id="selectAll">全部</button>
+        </div>
+        <span class="spacer-divider">|</span>
+        <div class="btn-group">
+          <span class="btn-group-label">均匀</span>
+          <button class="btn btn-primary" id="distributeH">↔ 水平</button>
+          <button class="btn btn-primary" id="distributeV">↕ 垂直</button>
+        </div>
+      </div>
+
+      <!-- 操作 -->
+      <div class="toolbar-section" style="border-right:none;">
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn" id="addRect">➕ 矩形</button>
+          <button class="btn" id="addCircle">⚪ 圆形</button>
+          <button class="btn" id="addTriangle">△ 三角</button>
+          <button class="btn" id="clearAll">🗑️</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status">
+      <span id="statusText">💡 点击 + Shift 多选 · 框选</span>
+      <div class="status-right">
+        <span id="classFilterStatus" class="badge">全部</span>
+        <span id="objectCountStatus" class="badge badge-blue">对象: 0</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // --- 1. 初始化 Canvas ---
+      const canvasEl = document.getElementById('canvas');
+      const canvas = new fabric.Canvas(canvasEl, {
+        backgroundColor: '#ffffff',
+        selection: true,
+        selectionColor: 'rgba(59, 130, 246, 0.12)',
+        selectionBorderColor: '#3b82f6',
+        selectionLineWidth: 1.5,
+        renderOnAddRemove: true,
+        width: 800,
+        height: 480
+      });
+
+      // --- 2. DOM 引用 ---
+      const alignLeft = document.getElementById('alignLeft');
+      const alignCenter = document.getElementById('alignCenter');
+      const alignRight = document.getElementById('alignRight');
+      const alignTop = document.getElementById('alignTop');
+      const alignBottom = document.getElementById('alignBottom');
+      const applyBoth = document.getElementById('applyBoth');
+      const applyHSpace = document.getElementById('applyHSpace');
+      const applyVSpace = document.getElementById('applyVSpace');
+      const hSpacingInput = document.getElementById('hSpacing');
+      const vSpacingInput = document.getElementById('vSpacing');
+      const addRectBtn = document.getElementById('addRect');
+      const addCircleBtn = document.getElementById('addCircle');
+      const addTriangleBtn = document.getElementById('addTriangle');
+      const clearBtn = document.getElementById('clearAll');
+      const statusText = document.getElementById('statusText');
+      const classFilterStatus = document.getElementById('classFilterStatus');
+      const objectCountStatus = document.getElementById('objectCountStatus');
+
+      // 类选按钮
+      const selectRect = document.getElementById('selectRect');
+      const selectCircle = document.getElementById('selectCircle');
+      const selectTriangle = document.getElementById('selectTriangle');
+      const selectAll = document.getElementById('selectAll');
+
+      // 均匀排布按钮
+      const distributeH = document.getElementById('distributeH');
+      const distributeV = document.getElementById('distributeV');
+
+      // --- 3. 状态 ---
+      let currentFilter = 'all'; // 'all', 'rect', 'circle', 'triangle'
+
+      // --- 4. 辅助函数 ---
+      function getActive() {
+        return canvas.getActiveObjects();
+      }
+
+      function getAllObjects() {
+        return canvas.getObjects();
+      }
+
+      function getObjectsByType(type) {
+        return getAllObjects().filter(o => o.type === type);
+      }
+
+      function getFilteredObjects() {
+        if (currentFilter === 'all') return getAllObjects();
+        return getObjectsByType(currentFilter);
+      }
+
+      function updateUI() {
+        const objs = getActive();
+        const count = objs.length;
+        const enabled = count >= 2;
+
+        [alignLeft, alignCenter, alignRight, alignTop, alignBottom].forEach(b => b.disabled = !enabled);
+        applyBoth.disabled = !enabled;
+        applyHSpace.disabled = !enabled;
+        applyVSpace.disabled = !enabled;
+        distributeH.disabled = !enabled;
+        distributeV.disabled = !enabled;
+
+        const total = getAllObjects().length;
+        objectCountStatus.textContent = `对象: ${total}`;
+
+        if (count === 0) statusText.textContent = '未选中对象';
+        else if (count === 1) statusText.textContent = '已选 1 个 (需要 ≥2)';
+        else statusText.textContent = `已选 ${count} 个对象`;
+
+        // 更新类选状态
+        const filterLabels = {
+          'all': '全部',
+          'rect': '▭ 矩形',
+          'circle': '● 圆形',
+          'triangle': '△ 三角'
+        };
+        classFilterStatus.textContent = filterLabels[currentFilter] || '全部';
+        classFilterStatus.className = 'badge';
+        if (currentFilter === 'rect') classFilterStatus.classList.add('badge-green');
+        else if (currentFilter === 'circle') classFilterStatus.classList.add('badge-purple');
+        else classFilterStatus.classList.add('badge-blue');
+      }
+
+      // --- 5. 创建对象 ---
+      function makeRect(opts) {
+        return new fabric.Rect({
+          type: 'rect',
+          left: opts.left || 100,
+          top: opts.top || 100,
+          width: opts.width || 70,
+          height: opts.height || 50,
+          fill: opts.fill || '#3b82f6',
+          stroke: '#1e293b',
+          strokeWidth: 1.5,
+          cornerColor: '#3b82f6',
+          cornerSize: 8,
+          transparentCorners: false,
+          borderColor: '#3b82f6',
+          originX: 'left',
+          originY: 'top',
+          opacity: 1,
+          visible: true,
+          shadow: new fabric.Shadow({
+            color: 'rgba(0,0,0,0.06)',
+            blur: 6,
+            offsetX: 0,
+            offsetY: 2,
+          })
+        });
+      }
+
+      function makeCircle(opts) {
+        const radius = opts.radius || 35;
+        return new fabric.Circle({
+          type: 'circle',
+          left: opts.left || 100,
+          top: opts.top || 100,
+          radius: radius,
+          fill: opts.fill || '#a855f7',
+          stroke: '#1e293b',
+          strokeWidth: 1.5,
+          cornerColor: '#a855f7',
+          cornerSize: 8,
+          transparentCorners: false,
+          borderColor: '#a855f7',
+          originX: 'left',
+          originY: 'top',
+          opacity: 1,
+          visible: true,
+          shadow: new fabric.Shadow({
+            color: 'rgba(0,0,0,0.06)',
+            blur: 6,
+            offsetX: 0,
+            offsetY: 2,
+          })
+        });
+      }
+
+      function makeTriangle(opts) {
+        const size = opts.size || 60;
+        return new fabric.Triangle({
+          type: 'triangle',
+          left: opts.left || 100,
+          top: opts.top || 100,
+          width: size,
+          height: size,
+          fill: opts.fill || '#f59e0b',
+          stroke: '#1e293b',
+          strokeWidth: 1.5,
+          cornerColor: '#f59e0b',
+          cornerSize: 8,
+          transparentCorners: false,
+          borderColor: '#f59e0b',
+          originX: 'left',
+          originY: 'top',
+          opacity: 1,
+          visible: true,
+          shadow: new fabric.Shadow({
+            color: 'rgba(0,0,0,0.06)',
+            blur: 6,
+            offsetX: 0,
+            offsetY: 2,
+          })
+        });
+      }
+
+      // --- 6. 重新选择辅助函数 ---
+      function reselectObjects(objs) {
+        canvas.discardActiveObject();
+        canvas.renderAll();
+        if (objs && objs.length > 0) {
+          const sel = new fabric.ActiveSelection(objs, { canvas });
+          canvas.setActiveObject(sel);
+          canvas.renderAll();
+        }
+        updateUI();
+      }
+
+      // --- 7. 对齐逻辑 ---
+      function doAlign(type) {
+        const objs = getActive();
+        if (objs.length < 2) return;
+
+        let target;
+        switch (type) {
+          case 'left':
+            target = Math.min(...objs.map(o => o.left));
+            objs.forEach(o => o.set('left', target));
+            break;
+          case 'center': {
+            const cx = objs.reduce((s, o) => s + o.left + o.width * o.scaleX / 2, 0) / objs.length;
+            objs.forEach(o => o.set('left', cx - o.width * o.scaleX / 2));
+            break;
+          }
+          case 'right': {
+            target = Math.max(...objs.map(o => o.left + o.width * o.scaleX));
+            objs.forEach(o => o.set('left', target - o.width * o.scaleX));
+            break;
+          }
+          case 'top':
+            target = Math.min(...objs.map(o => o.top));
+            objs.forEach(o => o.set('top', target));
+            break;
+          case 'bottom': {
+            target = Math.max(...objs.map(o => o.top + o.height * o.scaleY));
+            objs.forEach(o => o.set('top', target - o.height * o.scaleY));
+            break;
+          }
+          default: return;
+        }
+        reselectObjects(objs);
+      }
+
+      // --- 8. 应用间距 ---
+      function applySpacingWithDirection(direction) {
+        const objs = getActive();
+        if (objs.length < 2) return;
+
+        const hSpace = parseFloat(hSpacingInput.value) || 0;
+        const vSpace = parseFloat(vSpacingInput.value) || 0;
+
+        const sorted = [...objs].sort((a, b) => {
+          if (Math.abs(a.top - b.top) > 3) return a.top - b.top;
+          return a.left - b.left;
+        });
+
+        let minX = Infinity,
+          maxX = -Infinity,
+          minY = Infinity,
+          maxY = -Infinity;
+        sorted.forEach(o => {
+          const l = o.left,
+            r = o.left + o.width * o.scaleX;
+          const t = o.top,
+            b = o.top + o.height * o.scaleY;
+          if (l < minX) minX = l;
+          if (r > maxX) maxX = r;
+          if (t < minY) minY = t;
+          if (b > maxY) maxY = b;
+        });
+        const totalW = maxX - minX;
+        const totalH = maxY - minY;
+
+        let isHorizontal = false;
+        if (direction === 'horizontal') {
+          isHorizontal = true;
+        } else if (direction === 'vertical') {
+          isHorizontal = false;
+        } else {
+          isHorizontal = totalW >= totalH;
+        }
+
+        if (isHorizontal) {
+          const byX = [...sorted].sort((a, b) => a.left - b.left);
+          const avgTop = byX.reduce((s, o) => s + o.top, 0) / byX.length;
+          const totalObjW = byX.reduce((s, o) => s + o.width * o.scaleX, 0);
+          const totalSpan = totalObjW + (byX.length - 1) * hSpace;
+          const firstL = byX[0].left;
+          const lastR = byX[byX.length - 1].left + byX[byX.length - 1].width * byX[byX.length - 1].scaleX;
+          const centerOld = (firstL + lastR) / 2;
+          const newFirstL = centerOld - totalSpan / 2;
+
+          let curX = newFirstL;
+          byX.forEach(o => {
+            const w = o.width * o.scaleX;
+            o.set({
+              left: curX,
+              top: avgTop - (o.height * o.scaleY) / 2
+            });
+            curX += w + hSpace;
+          });
+        } else {
+          const byY = [...sorted].sort((a, b) => a.top - b.top);
+          const avgLeft = byY.reduce((s, o) => s + o.left, 0) / byY.length;
+          const totalObjH = byY.reduce((s, o) => s + o.height * o.scaleY, 0);
+          const totalSpan = totalObjH + (byY.length - 1) * vSpace;
+          const firstT = byY[0].top;
+          const lastB = byY[byY.length - 1].top + byY[byY.length - 1].height * byY[byY.length - 1].scaleY;
+          const centerOld = (firstT + lastB) / 2;
+          const newFirstT = centerOld - totalSpan / 2;
+
+          let curY = newFirstT;
+          byY.forEach(o => {
+            const h = o.height * o.scaleY;
+            o.set({
+              top: curY,
+              left: avgLeft - (o.width * o.scaleX) / 2
+            });
+            curY += h + vSpace;
+          });
+        }
+
+        reselectObjects(sorted);
+      }
+
+      // --- 9. 均匀排布 (Distribute) ---
+      function distribute(direction) {
+        const objs = getActive();
+        if (objs.length < 3) {
+          statusText.textContent = '⚠️ 均匀排布需要至少3个对象';
+          return;
+        }
+
+        // 按位置排序
+        let sorted;
+        if (direction === 'horizontal') {
+          sorted = [...objs].sort((a, b) => a.left - b.left);
+        } else {
+          sorted = [...objs].sort((a, b) => a.top - b.top);
+        }
+
+        if (direction === 'horizontal') {
+          // 水平均匀分布：等分水平空间
+          const minX = sorted[0].left;
+          const maxX = sorted[sorted.length - 1].left + sorted[sorted.length - 1].width * sorted[sorted.length - 1]
+            .scaleX;
+          const totalSpan = maxX - minX;
+          const totalObjWidth = sorted.reduce((s, o) => s + o.width * o.scaleX, 0);
+          const gap = (totalSpan - totalObjWidth) / (sorted.length - 1);
+
+          let curX = minX;
+          sorted.forEach((o, i) => {
+            const w = o.width * o.scaleX;
+            if (i === sorted.length - 1) {
+              // 最后一个保持右边界不变
+              o.set('left', maxX - w);
+            } else {
+              o.set('left', curX);
+              curX += w + gap;
+            }
+          });
+        } else {
+          // 垂直均匀分布
+          const minY = sorted[0].top;
+          const maxY = sorted[sorted.length - 1].top + sorted[sorted.length - 1].height * sorted[sorted.length - 1]
+            .scaleY;
+          const totalSpan = maxY - minY;
+          const totalObjHeight = sorted.reduce((s, o) => s + o.height * o.scaleY, 0);
+          const gap = (totalSpan - totalObjHeight) / (sorted.length - 1);
+
+          let curY = minY;
+          sorted.forEach((o, i) => {
+            const h = o.height * o.scaleY;
+            if (i === sorted.length - 1) {
+              o.set('top', maxY - h);
+            } else {
+              o.set('top', curY);
+              curY += h + gap;
+            }
+          });
+        }
+
+        reselectObjects(sorted);
+      }
+
+      // --- 10. 类选功能 ---
+      function selectByType(type) {
+        currentFilter = type;
+        let targets;
+        if (type === 'all') {
+          targets = getAllObjects();
+        } else {
+          targets = getObjectsByType(type);
+        }
+
+        if (targets.length === 0) {
+          statusText.textContent = `⚠️ 没有找到 ${type} 类型的对象`;
+          canvas.discardActiveObject();
+          canvas.renderAll();
+          updateUI();
+          return;
+        }
+
+        const sel = new fabric.ActiveSelection(targets, { canvas });
+        canvas.setActiveObject(sel);
+        canvas.renderAll();
+        updateUI();
+        statusText.textContent = `✅ 已选 ${targets.length} 个 ${type} 对象`;
+      }
+
+      // --- 11. 添加对象 ---
+      function addObject(type) {
+        const colors = {
+          rect: ['#f87171', '#60a5fa', '#34d399', '#fbbf24', '#a78bfa', '#f472b6', '#fb923c', '#22d3ee'],
+          circle: ['#a855f7', '#8b5cf6', '#7c3aed', '#6d28d9', '#5b21b6'],
+          triangle: ['#f59e0b', '#f97316', '#ef4444', '#ec4899', '#14b8a6']
+        };
+        const pal = colors[type] || colors.rect;
+        const w = 50 + Math.floor(Math.random() * 80);
+        const h = 40 + Math.floor(Math.random() * 70);
+        const left = 60 + Math.random() * 680;
+        const top = 50 + Math.random() * 350;
+        const fill = pal[Math.floor(Math.random() * pal.length)];
+
+        let obj;
+        if (type === 'rect') {
+          obj = makeRect({ left, top, width: w, height: h, fill });
+        } else if (type === 'circle') {
+          const radius = 25 + Math.random() * 35;
+          obj = makeCircle({ left, top, radius, fill });
+        } else if (type === 'triangle') {
+          const size = 40 + Math.random() * 50;
+          obj = makeTriangle({ left, top, size, fill });
+        }
+
+        if (obj) {
+          canvas.add(obj);
+          canvas.setActiveObject(obj);
+          canvas.renderAll();
+          updateUI();
+        }
+      }
+
+      // --- 12. 清空 ---
+      function clearCanvas() {
+        canvas.clear();
+        canvas.backgroundColor = '#ffffff';
+        canvas.renderAll();
+        currentFilter = 'all';
+        updateUI();
+        statusText.textContent = '已清空';
+      }
+
+      // --- 13. 事件绑定 ---
+      canvas.on('selection:created', updateUI);
+      canvas.on('selection:updated', updateUI);
+      canvas.on('selection:cleared', updateUI);
+      canvas.on('object:added', updateUI);
+      canvas.on('object:removed', updateUI);
+
+      // 对齐
+      alignLeft.addEventListener('click', () => doAlign('left'));
+      alignCenter.addEventListener('click', () => doAlign('center'));
+      alignRight.addEventListener('click', () => doAlign('right'));
+      alignTop.addEventListener('click', () => doAlign('top'));
+      alignBottom.addEventListener('click', () => doAlign('bottom'));
+
+      // 间距
+      applyHSpace.addEventListener('click', () => applySpacingWithDirection('horizontal'));
+      applyVSpace.addEventListener('click', () => applySpacingWithDirection('vertical'));
+      applyBoth.addEventListener('click', () => applySpacingWithDirection('auto'));
+
+      // 均匀排布
+      distributeH.addEventListener('click', () => distribute('horizontal'));
+      distributeV.addEventListener('click', () => distribute('vertical'));
+
+      // 类选
+      selectRect.addEventListener('click', () => selectByType('rect'));
+      selectCircle.addEventListener('click', () => selectByType('circle'));
+      selectTriangle.addEventListener('click', () => selectByType('triangle'));
+      selectAll.addEventListener('click', () => selectByType('all'));
+
+      // 添加对象
+      addRectBtn.addEventListener('click', () => addObject('rect'));
+      addCircleBtn.addEventListener('click', () => addObject('circle'));
+      addTriangleBtn.addEventListener('click', () => addObject('triangle'));
+      clearBtn.addEventListener('click', clearCanvas);
+
+      // 键盘删除
+      document.addEventListener('keydown', (e) => {
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !e.target.closest('input')) {
+          const objs = getActive();
+          if (objs.length > 0) {
+            objs.forEach(o => canvas.remove(o));
+            canvas.discardActiveObject();
+            canvas.renderAll();
+            updateUI();
+            e.preventDefault();
+          }
+        }
+      });
+
+      // 点击空白取消选中
+      canvas.on('mouse:down', (opt) => {
+        if (!opt.target) {
+          canvas.discardActiveObject();
+          canvas.renderAll();
+          updateUI();
+        }
+      });
+
+      // --- 14. 初始化示例对象 ---
+      function initDemo() {
+        const rectColors = ['#f87171', '#60a5fa', '#34d399', '#fbbf24'];
+        const circleColors = ['#a855f7', '#8b5cf6', '#7c3aed'];
+        const triangleColors = ['#f59e0b', '#f97316', '#ef4444'];
+
+        // 矩形
+        const rectData = [
+          { left: 80, top: 80, w: 70, h: 50 },
+          { left: 190, top: 140, w: 80, h: 60 },
+          { left: 310, top: 90, w: 60, h: 70 },
+          { left: 410, top: 150, w: 75, h: 55 },
+        ];
+        rectData.forEach((d, i) => {
+          const rect = makeRect({
+            left: d.left,
+            top: d.top,
+            width: d.w,
+            height: d.h,
+            fill: rectColors[i % rectColors.length]
+          });
+          canvas.add(rect);
+        });
+
+        // 圆形
+        const circleData = [
+          { left: 530, top: 80, r: 30 },
+          { left: 630, top: 130, r: 35 },
+          { left: 730, top: 90, r: 28 },
+        ];
+        circleData.forEach((d, i) => {
+          const circle = makeCircle({
+            left: d.left,
+            top: d.top,
+            radius: d.r,
+            fill: circleColors[i % circleColors.length]
+          });
+          canvas.add(circle);
+        });
+
+        // 三角形
+        const triangleData = [
+          { left: 80, top: 280, s: 55 },
+          { left: 190, top: 340, s: 60 },
+          { left: 310, top: 290, s: 50 },
+          { left: 420, top: 350, s: 58 },
+        ];
+        triangleData.forEach((d, i) => {
+          const triangle = makeTriangle({
+            left: d.left,
+            top: d.top,
+            size: d.s,
+            fill: triangleColors[i % triangleColors.length]
+          });
+          canvas.add(triangle);
+        });
+
+        canvas.renderAll();
+        // 默认选中全部
+        const allObjs = canvas.getObjects();
+        if (allObjs.length > 0) {
+          const sel = new fabric.ActiveSelection(allObjs, { canvas });
+          canvas.setActiveObject(sel);
+          canvas.renderAll();
+        }
+        updateUI();
+        statusText.textContent = '✅ 已加载示例对象，点击类选按钮可筛选同类';
+      }
+
+      setTimeout(initDemo, 50);
+    })();
+  </script>
+</body>
+
+</html>

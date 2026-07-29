@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fabric.js CMYK分层管理系统</title>
+  <script src="dist/fabric.js"></script>
+  <script src="src/canvas.ext.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a2e;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.3);
+    }
+
+    #canvas {
+      display: block;
+      background: white;
+      width: 900px;
+      height: 600px;
+    }
+
+    .layer-buttons {
+      position: absolute;
+      top: 0px;
+      right: 0px;
+      display: flex;
+      flex-direction: column;
+      /* gap: 8px; */
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(12px);
+      /* padding: 12px; */
+      /* border-radius: 12px; */
+      /* border: 1px solid rgba(255, 255, 255, 0.1); */
+      min-width: 60px;
+    }
+
+    .layer-btn {
+      padding: 8px 16px;
+      border: 2px solid transparent;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.7);
+      user-select: none;
+    }
+
+    .layer-btn:hover {
+      transform: translateX(-4px);
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+    }
+
+    .layer-btn.active {
+      border-color: #00d4ff;
+      background: rgba(0, 212, 255, 0.2);
+      color: white;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+    }
+
+    .layer-btn[data-layer="background"] {
+      border-left: 4px solid #888;
+    }
+
+    .layer-btn[data-layer="C"] {
+      border-left: 4px solid #00ffff;
+    }
+
+    .layer-btn[data-layer="M"] {
+      border-left: 4px solid #ff00ff;
+    }
+
+    .layer-btn[data-layer="Y"] {
+      border-left: 4px solid #ffff00;
+      color: rgba(255, 255, 0, 0.9);
+    }
+
+    .layer-btn[data-layer="K"] {
+      border-left: 4px solid #000000;
+    }
+
+    .layer-btn[data-layer="blend"] {
+      border-left: 4px solid #ff6b35;
+    }
+
+    .layer-btn[data-layer="background"].active {
+      border-color: #888;
+      background: rgba(136, 136, 136, 0.15);
+    }
+
+    .layer-btn[data-layer="C"].active {
+      border-color: #00ffff;
+      background: rgba(0, 255, 255, 0.15);
+    }
+
+    .layer-btn[data-layer="M"].active {
+      border-color: #ff00ff;
+      background: rgba(255, 0, 255, 0.15);
+    }
+
+    .layer-btn[data-layer="Y"].active {
+      border-color: #ffff00;
+      background: rgba(255, 255, 0, 0.15);
+    }
+
+    .layer-btn[data-layer="K"].active {
+      border-color: #000;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .layer-btn[data-layer="blend"].active {
+      border-color: #ff6b35;
+      background: rgba(255, 107, 53, 0.15);
+    }
+
+    .status-bar {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      color: #aaa;
+      font-size: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 13px;
+      background: rgba(0, 212, 255, 0.15);
+      color: #00d4ff;
+      border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+
+    .status-badge.bg {
+      background: rgba(136, 136, 136, 0.15);
+      color: #aaa;
+      border-color: rgba(136, 136, 136, 0.2);
+    }
+
+    .status-badge.C {
+      background: rgba(0, 255, 255, 0.15);
+      color: #00ffff;
+      border-color: rgba(0, 255, 255, 0.2);
+    }
+
+    .status-badge.M {
+      background: rgba(255, 0, 255, 0.15);
+      color: #ff00ff;
+      border-color: rgba(255, 0, 255, 0.2);
+    }
+
+    .status-badge.Y {
+      background: rgba(255, 255, 0, 0.15);
+      color: #ffff00;
+      border-color: rgba(255, 255, 0, 0.2);
+    }
+
+    .status-badge.K {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .status-badge.blend {
+      background: rgba(255, 107, 53, 0.15);
+      color: #ff6b35;
+      border-color: rgba(255, 107, 53, 0.2);
+    }
+
+    .btn-add {
+      padding: 6px 18px;
+      background: rgba(0, 212, 255, 0.12);
+      border: 1px solid rgba(0, 212, 255, 0.2);
+      border-radius: 6px;
+      color: #00d4ff;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .btn-add:hover {
+      background: rgba(0, 212, 255, 0.2);
+      transform: scale(1.02);
+    }
+
+    .selected-info {
+      color: #888;
+      font-size: 13px;
+      max-width: 400px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .selected-info strong {
+      color: #ddd;
+    }
+
+    .selected-info .error {
+      color: #ff6b6b;
+    }
+
+    .layer-count {
+      font-size: 12px;
+      color: #666;
+      margin-left: 4px;
+    }
+
+    /* 对象层标签显示 */
+    .layer-tag {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      font-size: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 3px;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <div class="canvas-wrapper">
+      <canvas id="canvas" width="900" height="600"></canvas>
+
+      <div class="layer-buttons">
+        <button class="layer-btn" data-layer="background">背景</button>
+        <button class="layer-btn " data-layer="C">C</button>
+        <button class="layer-btn " data-layer="M">M</button>
+        <button class="layer-btn " data-layer="Y">Y</button>
+        <button class="layer-btn " data-layer="K">K</button>
+        <button class="layer-btn active " data-layer="blend">混合</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <div class="layer-indicator">
+        <span>当前编辑：</span>
+        <span class="status-badge bg" id="currentLayerBadge">背景</span>
+        <span style="color:#666;margin-left:8px;">|</span>
+        <span class="selected-info" id="selectedInfo">未选中对象</span>
+      </div>
+      <div>
+        <span id="objectCount" style="color:#666;font-size:12px;margin-right:12px;">对象: 0</span>
+        <button class="btn-add" onclick="addSampleObject()">➕ 添加对象</button>
+        <button class="btn-add" onclick="addBlendGroup()" style="margin-left:6px;">🌀 添加混合组</button>
+        <button class="btn-add" onclick="clearAll()" style="margin-left:6px;color:#ff6b6b;">🗑️ 清空</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. 初始化 Canvas
+      // ============================================================
+      const canvas = new fabric.Canvas('canvas', {
+        backgroundColor: '#f5f5f5',
+        selection: true,
+      });
+      canvas.initKeyMap();
+
+      // ============================================================
+      // 2. 状态管理
+      // ============================================================
+      let currentLayer = 'blend';
+      let objectCounter = 0;
+
+      // 有效的层级列表
+      const VALID_LAYERS = ['background', 'C', 'M', 'Y', 'K', 'blend'];
+
+      // ============================================================
+      // 3. 创建背景
+      // ============================================================
+      const bgRect = new fabric.Rect({
+        left: 0,
+        top: 0,
+        width: 900,
+        height: 600,
+        fill: '#ffffff',
+        selectable: false,
+        evented: false,
+        hoverCursor: 'default',
+        //isBackground: true,
+        //layer: 'background'
+      });
+      bgRect.setBackground(1);
+
+      canvas.add(bgRect);
+      canvas.sendToBack(bgRect);
+
+      // ============================================================
+      // 4. 核心：切换层级 - 基于 layer 参数判定
+      // ============================================================
+      window.setActiveLayer = function (layerKey) {
+        if (!VALID_LAYERS.includes(layerKey)) {
+          console.warn('无效的层级:', layerKey);
+          return;
+        }
+        if (currentLayer === layerKey) return;
+
+        currentLayer = layerKey;
+
+        // 遍历所有对象，根据 layer 参数决定是否可选
+        canvas.forEachObject((obj) => {
+          // 跳过背景
+          if (obj.isBackground()) return;
+
+          // 判断是否可选
+          let canSelect = false;
+          if (layerKey === 'blend') {
+            // 混合层模式：所有 layer 为 C/M/Y/K 的对象都可选
+            // 但背景和普通对象（layer 为 background 或其他）不可选
+            canSelect = obj.isBlend();
+          } else {
+            // 普通模式：只有 layer 匹配当前层的对象可选
+            canSelect = obj.isLayer(layerKey);
+          }
+
+          // 应用可选状态
+          obj.set({
+            selectable: canSelect,
+            evented: canSelect,
+            hoverCursor: canSelect ? 'move' : 'default'
+          });
+
+          // 可选时添加视觉反馈（边框高亮）
+          if (canSelect && obj.type === 'group') {
+            // 对于 Group，遍历子对象设置
+            if (obj._objects) {
+              obj._objects.forEach(sub => {
+                sub.set({
+                  selectable: canSelect,
+                  evented: canSelect,
+                  hoverCursor: canSelect ? 'move' : 'default'
+                });
+              });
+            }
+          }
+        });
+
+        canvas.discardActiveObject();
+        canvas.renderAll();
+        updateUI(layerKey);
+        updateObjectCount();
+      };
+
+      // ============================================================
+      // 5. 创建对象（带 layer 参数）
+      // ============================================================
+      function createObject(layerKey, customOptions = {}) {
+        const colors = {
+          C: '#00ccff',
+          M: '#ff66ff',
+          Y: '#ffdd00',
+          K: '#333333',
+          background: '#cccccc'
+        };
+
+        const left = customOptions.left || (100 + Math.random() * 600);
+        const top = customOptions.top || (100 + Math.random() * 350);
+        const isCircle = customOptions.isCircle !== undefined ? customOptions.isCircle : (Math.random() > 0.5);
+
+        let shape;
+        if (isCircle) {
+          shape = new fabric.Circle({
+            radius: 40,
+            fill: null,
+            stroke: colors[layerKey] || '#888',
+            strokeWidth: 2,
+            originX: 'center',
+            originY: 'center'
+          });
+          shape.setLayerName(layerKey);
+        } else {
+          shape = new fabric.Rect({
+            width: 70 + Math.random() * 60,
+            height: 70 + Math.random() * 60,
+            fill: null,
+            stroke: colors[layerKey] || '#888',
+            strokeWidth: 2,
+            rx: 4,
+            ry: 4,
+            originX: 'center',
+            originY: 'center'
+          });
+          shape.setLayerName(layerKey);
+        }
+
+        const label = new fabric.Text(layerKey.toUpperCase(), {
+          fontSize: 18,
+          fontWeight: 'bold',
+          fill: '#333',
+          originX: 'center',
+          originY: 'center',
+          selectable: false,
+          evented: false
+        });
+        label.setLayerName(layerKey);
+
+        const group = new fabric.Group([shape, label], {
+          left: left,
+          top: top,
+          originX: 'center',
+          originY: 'center',
+          subTargetCheck: true,
+          // ===== 核心：layer 参数 =====
+          //layer: layerKey,
+          // 根据当前层决定初始可选状态
+          selectable: (layerKey === currentLayer),
+          evented: (layerKey === currentLayer),
+          hoverCursor: (layerKey === currentLayer) ? 'move' : 'default',
+          // 元数据
+          objectId: ++objectCounter,
+          createdAt: Date.now()
+        });
+        group.setLayerName(layerKey);
+
+        return group;
+      }
+
+      // ============================================================
+      // 6. 添加示例对象
+      // ============================================================
+      window.addSampleObject = function () {
+        // 如果当前是混合层，添加混合组
+        if (currentLayer === 'blend') {
+          addBlendGroup();
+          return;
+        }
+
+        // 普通层：添加对应层的对象
+        const obj = createObject(currentLayer);
+        canvas.add(obj);
+        canvas.renderAll();
+        updateObjectCount();
+      };
+
+      // ============================================================
+      // 7. 添加混合组（每个子对象都有独立的 layer 参数）
+      // ============================================================
+      window.addBlendGroup = function () {
+        const colors = {
+          C: '#00ccff',
+          M: '#ff66ff',
+          Y: '#ffdd00',
+          K: '#222222'
+        };
+        const labels = ['C', 'M', 'Y', 'K'];
+
+        const centerX = 150 + Math.random() * 550;
+        const centerY = 100 + Math.random() * 350;
+        const size = 70;
+        const gap = 10;
+
+        const isBlendMode = (currentLayer === 'blend');
+
+        // 创建4个独立的 Group，每个都有自己的 layer 参数
+        const positions = [
+          { dx: -size / 2 - gap / 2, dy: -size / 2 - gap / 2, key: 'C' },
+          { dx: size / 2 + gap / 2, dy: -size / 2 - gap / 2, key: 'M' },
+          { dx: -size / 2 - gap / 2, dy: size / 2 + gap / 2, key: 'Y' },
+          { dx: size / 2 + gap / 2, dy: size / 2 + gap / 2, key: 'K' }
+        ];
+
+        const children = [];
+
+        positions.forEach((pos) => {
+          const left = centerX + pos.dx - size / 2;
+          const top = centerY + pos.dy - size / 2;
+
+          const rect = new fabric.Rect({
+            left: 0,
+            top: 0,
+            width: size,
+            height: size,
+            fill: null,
+            stroke: colors[pos.key],
+            strokeWidth: 2,
+            rx: 8,
+            ry: 8,
+            originX: 'center',
+            originY: 'center'
+          });
+          rect.setLayerName(pos.key);
+
+          const label = new fabric.Text(pos.key, {
+            fontSize: 22,
+            fontWeight: 'bold',
+            fill: '#333',
+            originX: 'center',
+            originY: 'center',
+            //selectable: false,
+            evented: false
+          });
+          label.setLayerName(pos.key);
+
+          // 每个颜色方块独立成组，有自己的 layer 参数
+          const subGroup = new fabric.Group([rect, label], {
+            left: left,
+            top: top,
+            originX: 'center',
+            originY: 'center',
+            subTargetCheck: true,
+            // ===== 核心：每个子对象独立的 layer 参数 =====
+            //layer: pos.key,
+            //isBlendMember: true,
+            // 根据当前层决定初始可选状态
+            //selectable: isBlendMode,
+            evented: isBlendMode,
+            hoverCursor: isBlendMode ? 'move' : 'default',
+            objectId: ++objectCounter
+          });
+          subGroup.setLayerName(pos.key);
+
+          children.push(subGroup);
+          canvas.add(subGroup);
+        });
+
+        // 创建一个不可选的父容器（用于整体移动，但这里我们不做，让用户单独移动每个方块）
+        // 或者可以添加一个透明的容器来标记这是一个组
+        // 这里我们简单起见，只添加子对象
+
+        canvas.renderAll();
+        updateObjectCount();
+      };
+
+      // ============================================================
+      // 8. 清空所有（保留背景）
+      // ============================================================
+      window.clearAll = function () {
+        const toRemove = [];
+        canvas.forEachObject((obj) => {
+          if (!obj.isBackground()) {
+            toRemove.push(obj);
+          }
+        });
+        toRemove.forEach(obj => canvas.remove(obj));
+        canvas.renderAll();
+        updateObjectCount();
+        document.getElementById('selectedInfo').innerHTML = '已清空所有对象';
+      };
+
+      // ============================================================
+      // 9. 初始化示例
+      // ============================================================
+      function initDemo() {
+        // 添加各层示例
+        const layerConfigs = {
+          'C': { left: 150, top: 120 },
+          'M': { left: 550, top: 120 },
+          'Y': { left: 150, top: 420 },
+          'K': { left: 550, top: 420 }
+        };
+
+        Object.keys(layerConfigs).forEach(key => {
+          const obj = createObject(key, {
+            left: layerConfigs[key].left,
+            top: layerConfigs[key].top,
+            isCircle: true
+          });
+          obj.setLayerName(key);
+
+          canvas.add(obj);
+        });
+
+        // 添加两个混合组
+        setTimeout(() => {
+          // 第一个混合组
+          const c1 = createObject('C', { left: 280, top: 200, isCircle: false });
+          const m1 = createObject('M', { left: 360, top: 200, isCircle: false });
+          const y1 = createObject('Y', { left: 280, top: 280, isCircle: false });
+          const k1 = createObject('K', { left: 360, top: 280, isCircle: false });
+          // 标记为混合组成员
+          [c1, m1, y1, k1].forEach(obj => {
+            obj.set({
+              selectable: (currentLayer === 'blend'),
+              evented: (currentLayer === 'blend'),
+              hoverCursor: (currentLayer === 'blend') ? 'move' : 'default'
+            });
+            canvas.add(obj);
+          });
+        }, 50);
+
+        setTimeout(() => {
+          // 第二个混合组
+          const c2 = createObject('C', { left: 500, top: 300, isCircle: false });
+          const m2 = createObject('M', { left: 580, top: 300, isCircle: false });
+          const y2 = createObject('Y', { left: 500, top: 380, isCircle: false });
+          const k2 = createObject('K', { left: 580, top: 380, isCircle: false });
+          [c2, m2, y2, k2].forEach(obj => {
+            obj.set({
+              selectable: (currentLayer === 'blend'),
+              evented: (currentLayer === 'blend'),
+              hoverCursor: (currentLayer === 'blend') ? 'move' : 'default'
+            });
+            canvas.add(obj);
+          });
+        }, 100);
+
+        updateUI('background');
+        updateObjectCount();
+        console.log('✅ 初始化完成！');
+        console.log('📌 每个对象都有独立的 layer 参数');
+        console.log('📌 切换层级时根据 layer 参数判定可选性');
+      }
+
+      // ============================================================
+      // 10. 选中事件处理
+      // ============================================================
+      canvas.on('selection:created', function (e) {
+        updateSelectedInfo(e.selected);
+      });
+      canvas.on('selection:updated', function (e) {
+        updateSelectedInfo(e.selected);
+      });
+      canvas.on('selection:cleared', function () {
+        document.getElementById('selectedInfo').innerHTML = '未选中对象';
+      });
+
+      function updateSelectedInfo(selected) {
+        if (!selected || selected.length === 0) {
+          document.getElementById('selectedInfo').innerHTML = '未选中对象';
+          return;
+        }
+
+        let info = [];
+        selected.forEach(obj => {
+          const layer = obj.layerMask || '?';
+          const type = obj.type === 'group' ? '组' : (obj.type || '?');
+          const pos = `(${Math.round(obj.left || 0)}, ${Math.round(obj.top || 0)})`;
+          const blendTag = obj.isBlend() ? '🔷' : '';
+          const id = obj.objectId || '';
+          //info.push(`<strong>${layer}</strong> ${type} #${id}`);
+        });
+
+        document.getElementById('selectedInfo').innerHTML =
+          `选中: ${info.join('; ')} (${selected.length}个)`;
+      }
+
+      // ============================================================
+      // 11. 鼠标点击拦截 - 基于 layer 参数判定
+      // ============================================================
+      canvas.on('mouse:down', function (opt) {
+        const obj = opt.target;
+        if (!obj) return;
+        if (obj.isBackground()) return;
+
+        // 获取对象的 layer 参数
+        const objLayer = obj.layerMask;
+
+        // 如果没有 layer 参数，阻止选中
+        if (!objLayer) {
+          canvas.discardActiveObject();
+          canvas.renderAll();
+          document.getElementById('selectedInfo').innerHTML =
+            `<span class="error">⛔ 对象缺少 layer 参数</span>`;
+          return false;
+        }
+
+        // 判断是否允许选中
+        let allowed = false;
+
+        if (currentLayer === 'blend') {
+          // 混合层模式：只允许 layer 为 C/M/Y/K 的对象
+          allowed = obj.isBlend();
+          if (!allowed) {
+            canvas.discardActiveObject();
+            canvas.renderAll();
+            document.getElementById('selectedInfo').innerHTML =
+              `<span class="error">⛔ 混合层模式只能编辑 C/M/Y/K 层对象 (当前: ${objLayer})</span>`;
+            return false;
+          }
+        } else {
+          // 普通模式：layer 必须匹配当前层
+          allowed = obj.isLayer(currentLayer);
+          if (!allowed) {
+            canvas.discardActiveObject();
+            canvas.renderAll();
+            document.getElementById('selectedInfo').innerHTML =
+              `<span class="error">⛔ 对象属于 [${objLayer}] 层，当前激活的是 [${currentLayer}]</span>`;
+            return false;
+          }
+        }
+
+        return true;
+      });
+
+      // ============================================================
+      // 12. UI 更新
+      // ============================================================
+      function updateUI(layerKey) {
+        document.querySelectorAll('.layer-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.layer === layerKey);
+        });
+
+        const badge = document.getElementById('currentLayerBadge');
+        const labels = {
+          background: '背景',
+          C: 'C',
+          M: 'M',
+          Y: 'Y',
+          K: 'K',
+          blend: '混合'
+        };
+        badge.textContent = labels[layerKey] || layerKey;
+        badge.className = 'status-badge ' + layerKey;
+      }
+
+      function updateObjectCount() {
+        let count = 0;
+        canvas.forEachObject((obj) => {
+          if (!obj.isBackground()) count++;
+        });
+        document.getElementById('objectCount').textContent = `对象: ${count}`;
+      }
+
+      // ============================================================
+      // 13. 绑定按钮事件
+      // ============================================================
+      document.querySelectorAll('.layer-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+          window.setActiveLayer(this.dataset.layer);
+        });
+      });
+
+      // // ============================================================
+      // // 14. 快捷键：Ctrl+A 全选
+      // // ============================================================
+      // document.addEventListener('keydown', function (e) {
+      //   if (e.ctrlKey && e.key === 'a') {
+      //     e.preventDefault();
+      //     const toSelect = [];
+      //     canvas.forEachObject((obj) => {
+      //       if (obj.isBackground()) return;
+      //       if (obj.selectable && obj.evented) {
+      //         toSelect.push(obj);
+      //       }
+      //     });
+      //     if (toSelect.length > 0) {
+      //       const sel = new fabric.ActiveSelection(toSelect, {
+      //         canvas: canvas
+      //       });
+      //       canvas.setActiveObject(sel);
+      //       canvas.renderAll();
+      //     }
+      //   }
+      // });
+
+      // ============================================================
+      // 15. 启动
+      // ============================================================
+      initDemo();
+
+      // 暴露到全局
+      window.canvas = canvas;
+      window.currentLayer = currentLayer;
+
+      console.log('📌 可用命令:');
+      console.log('  - setActiveLayer("C")    切换层级');
+      console.log('  - addSampleObject()      添加当前层对象');
+      console.log('  - addBlendGroup()        添加混合组');
+      console.log('  - clearAll()             清空所有');
+
+    })();
+  </script>
+
+</body>
+
+</html>

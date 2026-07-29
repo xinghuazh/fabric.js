@@ -1,3 +1,7 @@
+
+/* npm install -g uglify-js */
+/* build: `node build.js modules=ALL exclude=gestures,accessors requirejs minifier=uglifyjs` */
+
 var fs = require('fs'),
     exec = require('child_process').exec;
 
@@ -117,6 +121,8 @@ function ifSpecifiedInclude(moduleName, fileName) {
 }
 
 var filesToInclude = [
+  'lib/bwip-js-min.js',
+
   'HEADER.js',
   ifSpecifiedInclude('global', 'src/globalFabric.js'),
   ifSpecifiedInclude('gestures', 'lib/event.js'),
@@ -167,6 +173,7 @@ var filesToInclude = [
   ifSpecifiedInclude('freedrawing', 'src/brushes/pattern_brush.class.js'),
 
   ifSpecifiedInclude('interaction', 'src/canvas.class.js'),
+  ifSpecifiedInclude('interaction', 'src/canvas.ext.js'),
   ifSpecifiedInclude('interaction', 'src/mixins/canvas_events.mixin.js'),
   ifSpecifiedInclude('interaction', 'src/mixins/canvas_grouping.mixin.js'),
 
@@ -176,6 +183,7 @@ var filesToInclude = [
   ifSpecifiedInclude('gestures', 'src/mixins/canvas_gestures.mixin.js'),
 
   'src/shapes/object.class.js',
+  'src/shapes/object.ext.js',
   'src/mixins/object_origin.mixin.js',
   'src/mixins/object_geometry.mixin.js',
   'src/mixins/object_stacking.mixin.js',
@@ -197,6 +205,10 @@ var filesToInclude = [
   'src/shapes/group.class.js',
   ifSpecifiedInclude('interaction', 'src/shapes/active_selection.class.js'),
   'src/shapes/image.class.js',
+  'src/shapes/pattern.class.js',
+  'src/shapes/barcode.class.js',
+  // 'src/shapes/barcode2.class.js',
+  'src/shapes/qrcode.class.js',
 
   ifSpecifiedInclude('object_straightening', 'src/mixins/object_straightening.mixin.js'),
   ifSpecifiedInclude('image_filters', 'src/filters/webgl_backend.class.js'),
