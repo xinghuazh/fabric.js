@@ -1,3 +1,8 @@
+
+/**
+ * 1.图层管理
+ */
+
 (function (fabric) {
   'use strict';
   if (!fabric) {
@@ -5,11 +10,8 @@
     return;
   }
 
-  // ========== 自定义属性（默认值） ==========
-  fabric.Canvas.prototype.activeLayer = 'K'; // kcmy
-
   // ========== 自定义方法 ==========
-  fabric.Canvas.prototype.onKeyDown = function (e) {
+  function onKeyDown(e) {
     const canvas = this;
     console.log("Canvas.prototype.onKeyDown", e);
 
@@ -83,13 +85,13 @@
     } while (0);
   };
 
-  var clipCtx = {
+  let clipCtx = {
     clipboardData: null,
     xoff: 0,
     yoff: 0,
   };
 
-  fabric.Canvas.prototype.onCopy = function (e) {
+  function onCopy(e) {
     const canvas = this;
     console.log("Canvas.prototype.onCopy", e);
     var activeObject = canvas.getActiveObject();
@@ -105,7 +107,8 @@
       console.log('已复制对象:', activeObject.type);
     }
   };
-  fabric.Canvas.prototype.onPaste = function (e) {
+
+  function onPaste(e) {
     const canvas = this;
     console.log("Canvas.prototype.onPaste", e);
 
@@ -137,19 +140,25 @@
       null // reviver 参数，通常不需要
     );
   };
-  fabric.Canvas.prototype.onSave = function (e) {
+
+  function onSave(e) {
     const canvas = this;
     console.log("Canvas.prototype.onSave", e);
     e.preventDefault(); // 阻止浏览器的默认粘贴行为
   };
 
+  // ========== 自定义属性（默认值） ==========
+  fabric.Canvas.prototype.activeLayer = 'K'; // kcmy
 
+  // ========== 自定义方法 ==========
   fabric.Canvas.prototype.initKeyMap = function () {
-    fabric.util.addListener(fabric.document, 'keydown', this.onKeyDown.bind(this));
-    fabric.util.addListener(fabric.document, 'copy', this.onCopy.bind(this));
-    fabric.util.addListener(fabric.document, 'cut', this.onCopy.bind(this));
-    fabric.util.addListener(fabric.document, 'paste', this.onPaste.bind(this));
-    fabric.util.addListener(fabric.document, 'save', this.onSave.bind(this));
+    const canvas = this;
+
+    fabric.util.addListener(fabric.document, 'keydown', onKeyDown.bind(canvas));
+    fabric.util.addListener(fabric.document, 'copy', onCopy.bind(canvas));
+    fabric.util.addListener(fabric.document, 'cut', onCopy.bind(canvas));
+    fabric.util.addListener(fabric.document, 'paste', onPaste.bind(canvas));
+    fabric.util.addListener(fabric.document, 'save', onSave.bind(canvas));
   };
 
   // ========== 序列化支持 ==========

@@ -34,9 +34,13 @@
   };
 
   fabric.Object.prototype.isLayer = function (name) {
-    if (this.isBackground()) return false;
-
     switch (name) {
+    case 'background':
+    case 'B':
+      return (this.layerMask & 0x8000) ? true : false;
+    case 'blend':
+    case 'X':
+      return (this.layerMask & 0x7fff) ? true : false;
     case 'K':
       return (this.layerMask & 0x0001) ? true : false;
     case 'C':
@@ -46,7 +50,7 @@
     case 'Y':
       return (this.layerMask & 0x0008) ? true : false;
     }
-    return 0;
+    return false;
   };
 
   fabric.Object.prototype.getLayerMask = function () {
