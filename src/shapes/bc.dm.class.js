@@ -31,13 +31,217 @@
   const defaultOption = {
     bcid: 'datamatrix',
     text: '8123456789',
-    scale: 5,
+    scale: 2,
 
     //format: 'rectangle',
     // rows: 8,
     // columns: 18,
     //version: '8x18', // 
   };
+
+  class imageFormat {
+    /**
+     * 从 Image 对象读取像素数据
+     */
+    static getImageData(image) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(0, 0, image.width, image.height);
+    }
+
+    /**
+     * 将 ImageData 转换为 Image 对象
+     */
+    static imageDataToImage(imageData) {
+      return new Promise((resolve, reject) => {
+        try {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = imageData.width;
+          canvas.height = imageData.height;
+          ctx.putImageData(imageData, 0, 0);
+
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('imageDataToImage failed'));
+          img.src = canvas.toDataURL('image/png');
+        } catch (error) {
+          reject(error);
+        }
+      });
+    }
+
+    /**
+     * 同步版本：ImageData 转 DataURL
+     */
+    static imageDataToDataURL(imageData) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = imageData.width;
+      canvas.height = imageData.height;
+      ctx.putImageData(imageData, 0, 0);
+      return canvas.toDataURL('image/png');
+    }
+
+    /**
+     * 像素替换处理
+     */
+    static replacePixels(imageData, options) {
+      const {
+        colorTL, colorTR, colorBL, colorBR,
+        threshold = 30,
+        mode = 'black'
+      } = options;
+
+      const data = imageData.data;
+      const width = imageData.width;
+      const height = imageData.height;
+      let replacedCount = 0;
+      const totalPixels = width * height;
+
+      // 解析颜色
+      const cTL = this.hexToRgb(colorTL);
+      const cTR = this.hexToRgb(colorTR);
+      const cBL = this.hexToRgb(colorBL);
+      const cBR = this.hexToRgb(colorBR);
+
+      // 遍历像素 // TODO 设计为使用回调
+      const hy = Math.round(height / 2);
+      const hx = Math.round(width / 2);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4; // 4byte
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const a = data[i + 3];
+
+          if (a === 0) continue;
+
+          let replace = false;
+          switch (mode) {
+            case 'black': {
+              const brightness = (r + g + b) / 3;
+              replace = brightness <= threshold;
+              break;
+            }
+            case 'nonwhite': {
+              const isWhite = r > 240 && g > 240 && b > 240;
+              replace = !isWhite;
+              break;
+            }
+            case 'all': {
+              replace = true;
+              break;
+            }
+          }
+
+          if (replace) {
+            let newColor;
+            if ((x < hx) && (y < hy)) {
+              newColor = cTL;
+            } else if ((x >= hx) && (y < hy)) {
+              newColor = cTR;
+            } else if ((x < hx) && (y >= hy)) {
+              newColor = cBL;
+            } else {
+              newColor = cBR;
+            }
+
+            data[i] = newColor.r;
+            data[i + 1] = newColor.g;
+            data[i + 2] = newColor.b;
+            data[i + 3] = 255;
+            replacedCount++;
+          }
+        }
+      }
+
+      return {
+        imageData: imageData,
+        width: width,
+        height: height,
+        //replacedCount: replacedCount,
+        //totalPixels: totalPixels,
+        //ratio: (replacedCount / totalPixels * 100)
+      };
+    }
+
+    /**
+     * 完整处理流程：Image → 处理 → Image (异步)
+     */
+    static process(image, options, title="") {
+      const startTime = performance.now();
+
+      // 1. 读取像素
+      const imageData = this.getImageData(image);
+
+      // 2. 处理像素
+      const result = this.replacePixels(imageData, options);
+
+      // 3. 转回 Image
+      const outputImage = this.imageDataToImage(result.imageData);
+
+      const elapsed = (performance.now() - startTime).toFixed(2);
+      console.log(`process elapsed: ${elapsed}ms`);
+
+      return {
+        image: outputImage,
+        imageData: result.imageData,
+        dataURL: this.imageDataToDataURL(result.imageData),
+        width: result.width,
+        height: result.height,
+        //replacedCount: result.replacedCount,
+        //totalPixels: result.totalPixels,
+        //ratio: result.ratio,
+        elapsed: elapsed
+      };
+    }
+    
+    static process2(imageData, options, title="") {
+      const startTime = performance.now();
+
+      // 1. 读取像素
+      //const imageData = this.getImageData(image);
+
+      // 2. 处理像素
+      const result = this.replacePixels(imageData, options);
+
+      // 3. 转回 Image
+      const outputImage = this.imageDataToImage(result.imageData);
+
+      const elapsed = (performance.now() - startTime).toFixed(2);
+      console.log(`${title} process2 elapsed: ${elapsed}ms`);
+
+      return {
+        image: outputImage,
+        imageData: result.imageData,
+        dataURL: this.imageDataToDataURL(result.imageData),
+        width: result.width,
+        height: result.height,
+        //replacedCount: result.replacedCount,
+        //totalPixels: result.totalPixels,
+        //ratio: result.ratio,
+        elapsed: elapsed
+      };
+    }
+
+    /**
+     * 工具：hex 转 rgb
+     */
+    static hexToRgb(hex) {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16)
+      } : { r: 0, g: 0, b: 0 };
+    }
+  };
+  window.imageFormat = imageFormat;
 
   fabric.BaseDM = fabric.util.createClass(fabric.Image, {
     type: 'BaseDM',
@@ -61,8 +265,8 @@
       });
 
       // 基础尺寸（正方形）
-      const size = options.width || 400;
-      this._baseSize = size;
+      const size = options.width || 800;
+      //this._baseSize = size;
 
       // 父类初始化
       this.callSuper('initialize', null, Object.assign({
@@ -90,241 +294,40 @@
         return Promise.resolve(this);
       }
 
-      class ImagePixelProcessor {
-        /**
-         * 从 Image 对象读取像素数据
-         */
-        static getImageData(image) {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          canvas.width = image.width;
-          canvas.height = image.height;
-          ctx.drawImage(image, 0, 0);
-          return ctx.getImageData(0, 0, image.width, image.height);
-        }
-
-        /**
-         * 将 ImageData 转换为 Image 对象
-         */
-        static imageDataToImage(imageData) {
-          return new Promise((resolve, reject) => {
-            try {
-              const canvas = document.createElement('canvas');
-              const ctx = canvas.getContext('2d');
-              canvas.width = imageData.width;
-              canvas.height = imageData.height;
-              ctx.putImageData(imageData, 0, 0);
-
-              const img = new Image();
-              img.onload = () => resolve(img);
-              img.onerror = () => reject(new Error('Image 转换失败'));
-              img.src = canvas.toDataURL('image/png');
-            } catch (error) {
-              reject(error);
-            }
-          });
-        }
-
-        /**
-         * 同步版本：ImageData 转 DataURL
-         */
-        static imageDataToDataURL(imageData) {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          canvas.width = imageData.width;
-          canvas.height = imageData.height;
-          ctx.putImageData(imageData, 0, 0);
-          return canvas.toDataURL('image/png');
-        }
-
-        /**
-         * 像素替换处理
-         */
-        static replacePixels(imageData, options) {
-          const {
-            colorTL, colorTR, colorBL, colorBR,
-            threshold = 30,
-            mode = 'black'
-          } = options;
-
-          const data = imageData.data;
-          const width = imageData.width;
-          const height = imageData.height;
-          let replacedCount = 0;
-          const totalPixels = width * height;
-
-          // 解析颜色
-          const cTL = this.hexToRgb(colorTL);
-          const cTR = this.hexToRgb(colorTR);
-          const cBL = this.hexToRgb(colorBL);
-          const cBR = this.hexToRgb(colorBR);
-
-          // 遍历像素
-          for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-            const a = data[i + 3];
-
-            if (a === 0) continue;
-
-            let shouldReplace = false;
-
-            switch (mode) {
-              case 'black': {
-                const brightness = (r + g + b) / 3;
-                shouldReplace = brightness <= threshold;
-                break;
-              }
-              case 'nonwhite': {
-                const isWhite = r > 240 && g > 240 && b > 240;
-                shouldReplace = !isWhite;
-                break;
-              }
-              case 'all': {
-                shouldReplace = true;
-                break;
-              }
-            }
-
-            if (shouldReplace) {
-              const pixelIndex = i / 4;
-              const x = pixelIndex % width;
-              const y = Math.floor(pixelIndex / width);
-              const relX = x / width;
-              const relY = y / height;
-
-              let newColor;
-              if (relX < 0.5 && relY < 0.5) {
-                newColor = cTL;
-              } else if (relX >= 0.5 && relY < 0.5) {
-                newColor = cTR;
-              } else if (relX < 0.5 && relY >= 0.5) {
-                newColor = cBL;
-              } else {
-                newColor = cBR;
-              }
-
-              data[i] = newColor.r;
-              data[i + 1] = newColor.g;
-              data[i + 2] = newColor.b;
-              data[i + 3] = 255;
-              replacedCount++;
-            }
-          }
-
-          return {
-            imageData: imageData,
-            width: width,
-            height: height,
-            replacedCount: replacedCount,
-            totalPixels: totalPixels,
-            ratio: (replacedCount / totalPixels * 100)
-          };
-        }
-
-        /**
-         * 完整处理流程：Image → 处理 → Image (异步)
-         */
-        static process(image, options) {
-          const startTime = performance.now();
-
-          // 1. 读取像素
-          const imageData = this.getImageData(image);
-
-          // 2. 处理像素
-          const result = this.replacePixels(imageData, options);
-
-          // 3. 转回 Image
-          const outputImage = this.imageDataToImage(result.imageData);
-
-          const elapsed = performance.now() - startTime;
-
-          return {
-            image: outputImage,
-            imageData: result.imageData,
-            dataURL: this.imageDataToDataURL(result.imageData),
-            width: result.width,
-            height: result.height,
-            replacedCount: result.replacedCount,
-            totalPixels: result.totalPixels,
-            ratio: result.ratio,
-            elapsed: elapsed
-          };
-        }
-        static process2(imageData, options) {
-          const startTime = performance.now();
-
-          // 1. 读取像素
-          //const imageData = this.getImageData(image);
-
-          // 2. 处理像素
-          const result = this.replacePixels(imageData, options);
-
-          // 3. 转回 Image
-          const outputImage = this.imageDataToImage(result.imageData);
-
-          const elapsed = performance.now() - startTime;
-
-          return {
-            image: outputImage,
-            imageData: result.imageData,
-            dataURL: this.imageDataToDataURL(result.imageData),
-            width: result.width,
-            height: result.height,
-            replacedCount: result.replacedCount,
-            totalPixels: result.totalPixels,
-            ratio: result.ratio,
-            elapsed: elapsed
-          };
-        }
-
-        /**
-         * 工具：hex 转 rgb
-         */
-        static hexToRgb(hex) {
-          const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-          return result ? {
-            r: parseInt(result[1], 16),
-            g: parseInt(result[2], 16),
-            b: parseInt(result[3], 16)
-          } : { r: 0, g: 0, b: 0 };
-        }
-      };
-
       try {
         let options = Object.assign({}, this._barcodeOptions);
         options.text = this._barcodeText;
 
         let tempCanvas = document.createElement('canvas');
-        const size = this._baseSize || 400;
+        const size = 800;
         tempCanvas.width = size;
         tempCanvas.height = size;
 
         bwipjs.toCanvas(tempCanvas, options);
         let dataURL = tempCanvas.toDataURL('image/png');
         const ctx = tempCanvas.getContext('2d');
-        const imageData = ctx.getImageData(0, 0, size, size);
+        const imageData = ctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
 
         //this._dataURL = dataURL;
         if (1) {
           const colors = {
-              tl: '#ff6b6b',
-              tr: '#51cf66',
-              bl: '#4dabf7',
-              br: '#fcc419'
+            tl: '#ff6b6b',
+            tr: '#51cf66',
+            bl: '#4dabf7',
+            br: '#fcc419'
           };
           let threshold = 30;
           let mode = 'black';
 
-          const result = ImagePixelProcessor.process2(imageData, {
-              colorTL: colors.tl,
-              colorTR: colors.tr,
-              colorBL: colors.bl,
-              colorBR: colors.br,
-              threshold: threshold,
-              mode: mode
-          });
+          // TODO 注册为回调形式
+          const result = imageFormat.process2(imageData, {
+            colorTL: colors.tl,
+            colorTR: colors.tr,
+            colorBL: colors.bl,
+            colorBR: colors.br,
+            threshold: threshold,
+            mode: mode
+          }, "fabric.BaseDM._generateBarcode");
           // processedImage = result.image;
           dataURL = result.dataURL;
         }
@@ -335,8 +338,8 @@
 
             self._imageElement = img;
             // 保持宽高一致
-            self.width = self._baseSize;
-            self.height = self._baseSize;
+            self.width = tempCanvas.width;
+            self.height = tempCanvas.height;
             self.scaleX = 1;
             self.scaleY = 1;
 
@@ -515,7 +518,7 @@
       return Object.assign(base, {
         barcodeText: this._barcodeText,
         barcodeOptions: this._barcodeOptions,
-        _baseSize: this._baseSize,
+        //_baseSize: this._baseSize,
       });
     },
 
@@ -528,7 +531,7 @@
    * 从对象创建实例
    */
   fabric.BaseDM.fromObject = function (object, callback) {
-    const size = object._baseSize || object.width || 400;
+    const size = object.width || 400;
 
     const instance = new fabric.BaseDM(
       object.barcodeText || '8123456789',

@@ -11,7 +11,7 @@
     return;
   }
 
-  if (typeof(bwipjs) === 'undefined' || typeof(bwipjs.toCanvas) !== 'function') {
+  if (typeof (bwipjs) === 'undefined' || typeof (bwipjs.toCanvas) !== 'function') {
     console.error('bwip-js library not loaded');
     return;
   }
@@ -31,7 +31,7 @@
     bcid: 'qrcode',
     text: '8123456789',
     scale: 2,
-    
+
     eclevel: 'M',
   };
 
@@ -45,8 +45,8 @@
       this._barcodeOptions.text = this._barcodeText;
 
       this._imageElement = null;
-      this._dataURL = null;
-      
+      //this._dataURL = null;
+
       // 全局关闭旋转
       fabric.BaseQR.prototype.setControlsVisibility({
         tl: false,
@@ -57,8 +57,8 @@
       });
 
       // 基础尺寸（正方形）
-      const size = options.width || 400;
-      this._baseSize = size;
+      const size = options.width || 800;
+      //this._baseSize = size;
 
       // 父类初始化
       this.callSuper('initialize', null, Object.assign({
@@ -91,24 +91,48 @@
         options.text = this._barcodeText;
 
         let tempCanvas = document.createElement('canvas');
-        const size = this._baseSize || 400;
+        const size = 800;
         tempCanvas.width = size;
         tempCanvas.height = size;
 
         bwipjs.toCanvas(tempCanvas, options);
         let dataURL = tempCanvas.toDataURL('image/png');
-        this._dataURL = dataURL;
+        const ctx = tempCanvas.getContext('2d');
+        const imageData = ctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+
+        //this._dataURL = dataURL;
+        if (1) {
+          const colors = {
+            tl: '#ff00ff',
+            tr: '#00ffff',
+            bl: '#0000ff',
+            br: '#000000'
+          };
+          let threshold = 30;
+          let mode = 'black';
+
+          // TODO 注册为回调形式
+          const result = imageFormat.process2(imageData, {
+            colorTL: colors.tl,
+            colorTR: colors.tr,
+            colorBL: colors.bl,
+            colorBR: colors.br,
+            threshold: threshold,
+            mode: mode
+          }, "fabric.BaseDM._generateBarcode");
+          // processedImage = result.image;
+          dataURL = result.dataURL;
+        }
 
         return new Promise(function (resolve, reject) {
           let img = new Image();
           img.onload = function () {
             self._imageElement = img;
-            // 保持宽高一致
-            self.width = self._baseSize;
-            self.height = self._baseSize;
+            self.width = tempCanvas.width;
+            self.height = tempCanvas.height;
             self.scaleX = 1;
             self.scaleY = 1;
-            
+
             if (self.canvas) {
               self.canvas.renderAll();
             }
@@ -129,10 +153,10 @@
      * 渲染
      */
     _render: function (ctx) {
-      if (!this._imageElement && this._dataURL) {
-        this._loadImage().catch(function () { });
-        return;
-      }
+      // if (!this._imageElement && this._dataURL) {
+      //   this._loadImage().catch(function () { });
+      //   return;
+      // }
 
       if (!this._imageElement) return;
 
@@ -163,32 +187,32 @@
       ctx.restore();
     },
 
-    /**
-     * 加载图片
-     */
-    _loadImage: function () {
-      const self = this;
-      if (!this._dataURL) return Promise.reject(new Error('No data URL'));
+    // /**
+    //  * 加载图片
+    //  */
+    // _loadImage: function () {
+    //   const self = this;
+    //   if (!this._dataURL) return Promise.reject(new Error('No data URL'));
 
-      return new Promise(function (resolve, reject) {
-        const img = new Image();
-        img.onload = function () {
-          self._imageElement = img;
-          resolve(self);
-        };
-        img.onerror = function () {
-          reject(new Error('Failed to load image'));
-        };
-        img.src = self._dataURL;
-      });
-    },
+    //   return new Promise(function (resolve, reject) {
+    //     const img = new Image();
+    //     img.onload = function () {
+    //       self._imageElement = img;
+    //       resolve(self);
+    //     };
+    //     img.onerror = function () {
+    //       reject(new Error('Failed to load image'));
+    //     };
+    //     img.src = self._dataURL;
+    //   });
+    // },
 
     /**
      * 重新生成条码
      */
     regenerate: function () {
       this._imageElement = null;
-      this._dataURL = null;
+      //this._dataURL = null;
       return this._generateBarcode();
     },
 
@@ -210,7 +234,7 @@
      */
     set: function (key, value) {
       // 处理对象形式的设置
-      if (typeof(key) === 'object') {
+      if (typeof (key) === 'object') {
         const result = this.callSuper('set', value);
         return result;
       }
@@ -227,7 +251,7 @@
           } else {
             this.width = this.height = this.height * fv;
           }
-          
+
           if (this.canvas) {
             this.canvas.renderAll();
           }
@@ -242,9 +266,9 @@
           }
           // 重新生成
           this._imageElement = null;
-          this._dataURL = null;
+          //this._dataURL = null;
           setTimeout(() => {
-            this._generateBarcode().catch(() => {});
+            this._generateBarcode().catch(() => { });
           }, 0);
           return this;
 
@@ -256,7 +280,7 @@
     /**
      * 获取缩放后的实际尺寸
      */
-    getScaledSize: function() {
+    getScaledSize: function () {
       const scale = this.scaleX || 1;
       return {
         width: this.width * scale,
@@ -267,7 +291,7 @@
     /**
      * 设置缩放（保持正方形）
      */
-    setScale: function(scale) {
+    setScale: function (scale) {
       return this.set({
         scaleX: scale,
         scaleY: scale
@@ -284,7 +308,7 @@
       return Object.assign(base, {
         barcodeText: this._barcodeText,
         barcodeOptions: this._barcodeOptions,
-        _baseSize: this._baseSize,
+        //_baseSize: this._baseSize,
       });
     },
 
@@ -297,8 +321,8 @@
    * 从对象创建实例
    */
   fabric.BaseQR.fromObject = function (object, callback) {
-    const size = object._baseSize || object.width || 400;
-    
+    const size = object.width || 400;
+
     const instance = new fabric.BaseQR(
       object.barcodeText || '8123456789',
       Object.assign({}, object, {
@@ -332,4 +356,4 @@
 
   console.log('Fabric BaseQR extension - fixed square QR code');
 
-})(typeof(fabric) !== 'undefined' ? fabric : null);
+})(typeof (fabric) !== 'undefined' ? fabric : null);
