@@ -33,10 +33,10 @@
     text: '8123456789',
     scale: 2,
 
-    //format: 'rectangle',
+    format: 'rectangle',
     // rows: 8,
     // columns: 18,
-    //version: '8x18', // 
+    version: '8x18', // 
   };
 
   class imageFormat {
@@ -173,16 +173,11 @@
     /**
      * 完整处理流程：Image → 处理 → Image (异步)
      */
-    static process(image, options, title="") {
+    static process(image, options, title = "") {
       const startTime = performance.now();
 
-      // 1. 读取像素
       const imageData = this.getImageData(image);
-
-      // 2. 处理像素
       const result = this.replacePixels(imageData, options);
-
-      // 3. 转回 Image
       const outputImage = this.imageDataToImage(result.imageData);
 
       const elapsed = (performance.now() - startTime).toFixed(2);
@@ -200,17 +195,12 @@
         elapsed: elapsed
       };
     }
-    
-    static process2(imageData, options, title="") {
+
+    static process2(imageData, options, title = "") {
       const startTime = performance.now();
 
-      // 1. 读取像素
       //const imageData = this.getImageData(image);
-
-      // 2. 处理像素
       const result = this.replacePixels(imageData, options);
-
-      // 3. 转回 Image
       const outputImage = this.imageDataToImage(result.imageData);
 
       const elapsed = (performance.now() - startTime).toFixed(2);
@@ -253,7 +243,8 @@
       this._barcodeOptions.text = this._barcodeText;
 
       this._imageElement = null;
-      //this._dataURL = null;
+      self._orginWidth = 1;
+      self._orginHeight = 1;
 
       // 全局关闭旋转
       fabric.BaseDM.prototype.setControlsVisibility({
@@ -298,8 +289,8 @@
         let options = Object.assign({}, this._barcodeOptions);
         options.text = this._barcodeText;
 
-        let tempCanvas = document.createElement('canvas');
         const size = 800;
+        let tempCanvas = document.createElement('canvas');
         tempCanvas.width = size;
         tempCanvas.height = size;
 
@@ -308,13 +299,12 @@
         const ctx = tempCanvas.getContext('2d');
         const imageData = ctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
 
-        //this._dataURL = dataURL;
         if (1) {
           const colors = {
-            tl: '#ff6b6b',
-            tr: '#51cf66',
-            bl: '#4dabf7',
-            br: '#fcc419'
+            tl: '#ff00ff',
+            tr: '#00ffff',
+            bl: '#0000ff',
+            br: '#000000'
           };
           let threshold = 30;
           let mode = 'black';
@@ -335,9 +325,10 @@
         return new Promise(function (resolve, reject) {
           let img = new Image();
           img.onload = function () {
-
             self._imageElement = img;
-            // 保持宽高一致
+            self._orginWidth = tempCanvas.width;
+            self._orginHeight = tempCanvas.height;
+
             self.width = tempCanvas.width;
             self.height = tempCanvas.height;
             self.scaleX = 1;
@@ -363,11 +354,6 @@
      * 渲染
      */
     _render: function (ctx) {
-      // if (!this._imageElement && this._dataURL) {
-      //   this._loadImage().catch(function () { });
-      //   return;
-      // }
-
       if (!this._imageElement) return;
 
       const w = this.width;
@@ -397,32 +383,11 @@
       ctx.restore();
     },
 
-    // /**
-    //  * 加载图片
-    //  */
-    // _loadImage: function () {
-    //   const self = this;
-    //   if (!this._dataURL) return Promise.reject(new Error('No data URL'));
-
-    //   return new Promise(function (resolve, reject) {
-    //     const img = new Image();
-    //     img.onload = function () {
-    //       self._imageElement = img;
-    //       resolve(self);
-    //     };
-    //     img.onerror = function () {
-    //       reject(new Error('Failed to load image'));
-    //     };
-    //     img.src = self._dataURL;
-    //   });
-    // },
-
     /**
      * 重新生成条码
      */
     regenerate: function () {
       this._imageElement = null;
-      //this._dataURL = null;
       return this._generateBarcode();
     },
 
@@ -456,10 +421,15 @@
           const fv = parseFloat(value);
           this.scaleX = 1.0;
           this.scaleY = 1.0;
+          if (!this.width || !this.height) {
+            break;
+          }
           if (key === 'scaleX') {
-            this.width = this.height = this.width * fv;
+            this.width = this.width * fv;
+            this.height = this.width * this._orginHeight / this._orginWidth;
           } else {
-            this.width = this.height = this.height * fv;
+            this.height = this.height * fv;
+            this.width = this.height * this._orginWidth / this._orginHeight;
           }
 
           if (this.canvas) {
@@ -469,14 +439,18 @@
 
         case 'width':
         case 'height':
+          if (!this.width || !this.height) {
+            break;
+          }
+
           if (key === 'width') {
-            this.height = this.width;
+            this.height = this.width * this._orginHeight / this._orginWidth;
           } else {
-            this.width = this.height;
+            this.width = this.height * this._orginWidth / this._orginHeight;
           }
           // 重新生成
           this._imageElement = null;
-          //this._dataURL = null;
+          
           setTimeout(() => {
             this._generateBarcode().catch(() => { });
           }, 0);
@@ -488,32 +462,10 @@
     },
 
     /**
-     * 获取缩放后的实际尺寸
-     */
-    getScaledSize: function () {
-      const scale = this.scaleX || 1;
-      return {
-        width: this.width * scale,
-        height: this.height * scale
-      };
-    },
-
-    /**
-     * 设置缩放（保持正方形）
-     */
-    setScale: function (scale) {
-      return this.set({
-        scaleX: scale,
-        scaleY: scale
-      });
-    },
-
-    /**
      * 序列化
      */
     toObject: function (propertiesToInclude) {
       const base = this.callSuper('toObject', propertiesToInclude);
-      const scaled = this.getScaledSize();
 
       return Object.assign(base, {
         barcodeText: this._barcodeText,
