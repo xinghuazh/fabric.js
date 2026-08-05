@@ -49,13 +49,7 @@ if (sourceMap) {
   sourceMapFlags = minifier === 'uglifyjs' ? ' --source-map fabric.min.js.map' : ' --create_source_map fabric.min.js.map --source_map_format=V3';
 }
 
-if (minifier === 'yui') {
-  mininfierCmd = 'java -jar ' + rootPath + '/lib/yuicompressor-2.4.6.jar fabric.js -o fabric.min.js';
-}
-else if (minifier === 'closure') {
-  mininfierCmd = 'java -jar ' + rootPath + '/lib/google_closure_compiler.jar --js fabric.js --js_output_file fabric.min.js' + sourceMapFlags;
-}
-else if (minifier === 'uglifyjs') {
+if (minifier === 'uglifyjs') {
   mininfierCmd = 'uglifyjs ' + amdUglifyFlags + ' --compress --mangle --output fabric.min.js fabric.js' + sourceMapFlags;
 }
 
@@ -172,8 +166,10 @@ var filesToInclude = [
   ifSpecifiedInclude('freedrawing', 'src/brushes/spray_brush.class.js'),
   ifSpecifiedInclude('freedrawing', 'src/brushes/pattern_brush.class.js'),
 
-  ifSpecifiedInclude('interaction', 'src/canvas.class.js'),
-  ifSpecifiedInclude('interaction', 'src/canvas.ext.js'),
+  'src/canvas.class.js',
+  //'src/canvas.ext.js',
+  //'src/canvas.his.js',
+
   ifSpecifiedInclude('interaction', 'src/mixins/canvas_events.mixin.js'),
   ifSpecifiedInclude('interaction', 'src/mixins/canvas_grouping.mixin.js'),
 
@@ -183,7 +179,7 @@ var filesToInclude = [
   ifSpecifiedInclude('gestures', 'src/mixins/canvas_gestures.mixin.js'),
 
   'src/shapes/object.class.js',
-  'src/shapes/object.ext.js',
+  //'src/shapes/object.ext.js',
   'src/mixins/object_origin.mixin.js',
   'src/mixins/object_geometry.mixin.js',
   'src/mixins/object_stacking.mixin.js',
@@ -205,10 +201,9 @@ var filesToInclude = [
   'src/shapes/group.class.js',
   ifSpecifiedInclude('interaction', 'src/shapes/active_selection.class.js'),
   'src/shapes/image.class.js',
-  'src/shapes/pattern.class.js',
-  'src/shapes/barcode.class.js',
-  // 'src/shapes/barcode2.class.js',
-  'src/shapes/qrcode.class.js',
+  // 'src/shapes/pattern.class.js',
+  // 'src/shapes/bc.128.class.js',
+  // 'src/shapes/bc.qr.class.js',
 
   ifSpecifiedInclude('object_straightening', 'src/mixins/object_straightening.mixin.js'),
   ifSpecifiedInclude('image_filters', 'src/filters/webgl_backend.class.js'),

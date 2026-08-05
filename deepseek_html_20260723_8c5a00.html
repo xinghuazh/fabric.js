@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>_0xfabc.js 属性面板 - 网格 + Radio & 按钮 (代码优化)</title>
+    <title>Fabric.js 属性面板 - 网格 + Radio & 按钮 (代码优化)</title>
     <style>
         * {
             margin: 0;
@@ -636,11 +636,10 @@
         </div>
     </div>
 
-    <!-- ===== _0xfabc.js ===== -->
-    <script src="dist/fab.bundle.js">
-    </script>
+    <!-- ===== Fabric.js ===== -->
+    <script src="dist/fabric.js"> </script>
 
-    <script>
+    <script type="module">
         // ================================================================
         //  1. 面板管理器
         // ================================================================
@@ -1037,7 +1036,7 @@
         };
 
         // ================================================================
-        //  5. 扩展 _0xfabc 类
+        //  5. 扩展 Fabric 类
         // ================================================================
 
         function applyMixin(target, mixin) {
@@ -1048,8 +1047,8 @@
             });
         }
 
-        // -------- 5.1 _0xfabc.Rect --------
-        const rectProto = _0xfabc.Rect.prototype;
+        // -------- 5.1 Fabric.Rect --------
+        const rectProto = fabric.Rect.prototype;
         const origRectInit = rectProto.initialize;
         rectProto.initialize = function(options) {
             options = options || {};
@@ -1099,7 +1098,7 @@
                 { col: 2, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
             ];
         };
-        applyMixin(_0xfabc.Rect, panelMixin);
+        applyMixin(fabric.Rect, panelMixin);
         const origRectGetHTML = rectProto.getPanelHTML;
         rectProto.getPanelHTML = function() {
             const w = Math.round(this.width * (this.scaleX || 1));
@@ -1120,8 +1119,8 @@
             return origRectGetHTML.call(this);
         };
 
-        // -------- 5.2 _0xfabc.Circle --------
-        const circleProto = _0xfabc.Circle.prototype;
+        // -------- 5.2 fabric.Circle --------
+        const circleProto = fabric.Circle.prototype;
         const origCircleInit = circleProto.initialize;
         circleProto.initialize = function(options) {
             options = options || {};
@@ -1153,14 +1152,14 @@
                 { col: 2, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
             ];
         };
-        applyMixin(_0xfabc.Circle, panelMixin);
+        applyMixin(fabric.Circle, panelMixin);
         const origCircleGetHTML = circleProto.getPanelHTML;
         circleProto.getPanelHTML = function() {
             return origCircleGetHTML.call(this);
         };
 
-        // -------- 5.3 _0xfabc.Triangle --------
-        const triProto = _0xfabc.Triangle.prototype;
+        // -------- 5.3 fabric.Triangle --------
+        const triProto = fabric.Triangle.prototype;
         const origTriInit = triProto.initialize;
         triProto.initialize = function(options) {
             options = options || {};
@@ -1192,10 +1191,10 @@
                 { col: 2, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
             ];
         };
-        applyMixin(_0xfabc.Triangle, panelMixin);
+        applyMixin(fabric.Triangle, panelMixin);
 
-        // -------- 5.4 _0xfabc.Image --------
-        const imageProto = _0xfabc.Image.prototype;
+        // -------- 5.4 fabric.Image --------
+        const imageProto = fabric.Image.prototype;
         const origImgInit = imageProto.initialize;
         imageProto.initialize = function(element, options) {
             options = options || {};
@@ -1228,7 +1227,7 @@
                 { col: 3, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
             ];
         };
-        applyMixin(_0xfabc.Image, panelMixin);
+        applyMixin(fabric.Image, panelMixin);
         const origImgGetHTML = imageProto.getPanelHTML;
         imageProto.getPanelHTML = function() {
             this._width = `${Math.round(this.width)} px`;
@@ -1236,8 +1235,8 @@
             return origImgGetHTML.call(this);
         };
 
-        // -------- 5.5 _0xfabc.Group --------
-        const groupProto = _0xfabc.Group.prototype;
+        // -------- 5.5 fabric.Group --------
+        const groupProto = fabric.Group.prototype;
         const origGroupInit = groupProto.initialize;
         groupProto.initialize = function(objects, options) {
             options = options || {};
@@ -1265,7 +1264,7 @@
                 { col: 6, label: '重置旋转', type: 'button', btnClass: 'success', action: 'resetRotation' },
             ];
         };
-        applyMixin(_0xfabc.Group, panelMixin);
+        applyMixin(fabric.Group, panelMixin);
         const origGroupGetHTML = groupProto.getPanelHTML;
         groupProto.getPanelHTML = function() {
             this._count = `${this._objects ? this._objects.length : 0} 个`;
@@ -1275,7 +1274,7 @@
         // ================================================================
         //  6. 画布初始化
         // ================================================================
-        const canvas = new _0xfabc.Canvas('canvas', {
+        const canvas = new fabric.Canvas('canvas', {
             selection: true,
             backgroundColor: '#fafafa',
             renderOnAddRemove: true,
@@ -1323,7 +1322,7 @@
         }
 
         window.addRectangle = function() {
-            const rect = new _0xfabc.Rect({
+            const rect = new fabric.Rect({
                 left: 100 + Math.random() * 300,
                 top: 100 + Math.random() * 300,
                 width: 80 + Math.random() * 80,
@@ -1341,7 +1340,7 @@
         };
 
         window.addCircle = function() {
-            const circle = new _0xfabc.Circle({
+            const circle = new fabric.Circle({
                 left: 100 + Math.random() * 300,
                 top: 100 + Math.random() * 300,
                 radius: 30 + Math.random() * 40,
@@ -1355,7 +1354,7 @@
         };
 
         window.addTriangle = function() {
-            const tri = new _0xfabc.Triangle({
+            const tri = new fabric.Triangle({
                 left: 100 + Math.random() * 300,
                 top: 100 + Math.random() * 300,
                 width: 70 + Math.random() * 60,
@@ -1376,7 +1375,7 @@
                 return;
             }
             const rect = canvas.getActiveObject().getBoundingRect();
-            const selection = new _0xfabc.ActiveSelection(activeObjects, { canvas: canvas });
+            const selection = new fabric.ActiveSelection(activeObjects, { canvas: canvas });
             const newGroup = selection.toGroup();
             newGroup.set({
                 id: `group_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
@@ -1401,7 +1400,7 @@
         //  9. 图片上传功能
         // ================================================================
         function addImageFromURL(url, fileName) {
-            _0xfabc.Image.fromURL(url, function(img) {
+            fabric.Image.fromURL(url, function(img) {
                 if (!img) {
                     console.error('图片加载失败');
                     document.getElementById('statusInfo').textContent = '❌ 图片加载失败';
@@ -1487,21 +1486,21 @@
         //  10. 创建示例
         // ================================================================
         function createDemoShapes() {
-            const rect = new _0xfabc.Rect({
+            const rect = new fabric.Rect({
                 left: 80, top: 80, width: 150, height: 100,
                 fill: '#4A90D9', stroke: '#2C3E50', strokeWidth: 2, rx: 8, ry: 8,
                 strokeDashArray: [5, 5],
                 _dashType: 'dash',
             });
-            const circle = new _0xfabc.Circle({
+            const circle = new fabric.Circle({
                 left: 320, top: 160, radius: 55,
                 fill: '#E74C3C', stroke: '#2C3E50', strokeWidth: 2
             });
-            const triangle = new _0xfabc.Triangle({
+            const triangle = new fabric.Triangle({
                 left: 520, top: 120, width: 100, height: 90,
                 fill: '#2ECC71', stroke: '#2C3E50', strokeWidth: 2
             });
-            const rect2 = new _0xfabc.Rect({
+            const rect2 = new fabric.Rect({
                 left: 400, top: 340, width: 100, height: 80,
                 fill: '#9B59B6', stroke: '#2C3E50', strokeWidth: 2, rx: 5, ry: 5,
                 lockMovementX: false, lockMovementY: false, lockRotation: false,
@@ -1519,7 +1518,7 @@
         // ================================================================
         createDemoShapes();
         window.addEventListener('resize', function() { canvas.renderAll(); });
-        console.log('✅ _0xfabc.js 面板系统已启动 (代码优化版)');
+        console.log('✅ fabric.js 面板系统已启动 (代码优化版)');
         console.log('💡 col 属性已移至对象开头，便于代码对齐');
         console.log('💡 编辑框对齐问题已修复');
     </script>
