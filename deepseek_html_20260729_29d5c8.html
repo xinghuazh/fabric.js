@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fabric.js 属性面板 - 双击弹窗 + 共享数据源</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    #canvas-container {
+      display: flex;
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    #canvas-wrapper {
+      flex: 1;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 10px;
+      min-height: 600px;
+      position: relative;
+    }
+
+    #canvas {
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      display: block;
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="canvas-container">
+    <div id="canvas-wrapper">
+      <canvas id="canvas" width="800" height="600"></canvas>
+    </div>
+  </div>
+
+  <script src="lib/bwip-js.js"></script>
+  <script src="dist/fabric.js"></script>
+  <script src="src/shapes/bc.esc.class.js"></script>
+  <script src="src/shapes/bc.qr.class.js"></script>
+  <script src="src/shapes/bc.dm.class.js"></script>
+
+  <script>
+    const canvas = new fabric.Canvas('canvas', {
+      selection: true,
+      backgroundColor: '#fafafa',
+      renderOnAddRemove: true,
+    });
+    window.canvas = canvas;
+
+    function createDemoShapes() {
+      const esc1 = new fabric.Esc13("81234567898123456789", {
+        left: 80,
+        top: 80,
+      }, {
+        includetext: 0,
+      });
+      canvas.add(esc1);
+
+      const qr = new fabric.BaseQR("8123456789", {
+        left: 80,
+        top: 180,
+        width: 150,
+        height: 100,
+      });
+      canvas.add(qr);
+
+      canvas.renderAll();
+    }
+
+    createDemoShapes();
+    window.addEventListener('resize', function () { canvas.renderAll(); });
+  </script>
+</body>
+
+</html>

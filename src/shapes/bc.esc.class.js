@@ -94,6 +94,7 @@
 
         options.scale = 1;
         options.includetext = 0;
+        options.textsize = (options.textsize || 1);
         bwipjs.toCanvas(tempCanvas, options);
 
         // 第二步：根据目标宽度缩放
@@ -165,9 +166,9 @@
       const totalH = h * scaleY;
 
       // 计算各区域高度
-      const text1Height = options.textsize || 16;
-      const text2Height = options.text2size || 14;
-      const text3Height = options.text3size || 14;
+      const text1Height = options.textsize || 0;
+      const text2Height = options.text2size || 0;
+      const text3Height = options.text3size || 0;
       const maxTextHeight = Math.max(text2Height, text3Height);
       const textTotalHeight = text1Height + 
         (options.textyoffset || 0) + 
@@ -211,55 +212,52 @@
       const textStartY = barH - totalH / 2 + 
         (options.textyoffset || 0);
 
-      // ============================================================
       // 文字1：条码内容（居中/两端对齐）
-      // ============================================================
-      const text1 = options.text || '';
-      ctx.save();
+      let text1 = options.text || '';
 
-      ctx.font = `bold ${text1Height}px Arial, sans-serif`;
-      ctx.fillStyle = color;
-      ctx.textBaseline = 'top';
+      if (options.textsize) {
+        ctx.save();
 
-      const text1Y = textStartY;
+        const text1Y = textStartY;
+        ctx.font = `bold ${text1Height}px Arial, sans-serif`;
+        ctx.fillStyle = color;
+        ctx.textBaseline = 'top';
+        if ((align === 'justify') && (text1.length > 1)) {
+          // 两端对齐
+          const availableWidth = totalW - 
+            (options.textxoffset || 0) * 2;
+          const totalTextWidth = ctx.measureText(text1).width;
 
-      if (align === 'justify' && text1.length > 1) {
-        // 两端对齐
-        const availableWidth = totalW - 
-          (options.textxoffset || 0) * 2;
-        const totalTextWidth = ctx.measureText(text1).width;
+          if (totalTextWidth <= availableWidth && text1.length > 1) {
+            const spacing = (availableWidth - totalTextWidth) / (text1.length - 1);
+            let x = -availableWidth / 2;
+            ctx.textAlign = 'left';
 
-        if (totalTextWidth <= availableWidth && text1.length > 1) {
-          const spacing = (availableWidth - totalTextWidth) / (text1.length - 1);
-          let x = -availableWidth / 2;
-          ctx.textAlign = 'left';
-
-          for (let i = 0; i < text1.length; i++) {
-            const char = text1[i];
-            const charWidth = ctx.measureText(char).width;
-            ctx.fillText(char, x, text1Y);
-            x += charWidth + spacing;
+            for (let i = 0; i < text1.length; i++) {
+              const char = text1[i];
+              const charWidth = ctx.measureText(char).width;
+              ctx.fillText(char, x, text1Y);
+              x += charWidth + spacing;
+            }
+          } else {
+            // 宽度不足时退化为居中对齐
+            ctx.textAlign = 'center';
+            ctx.fillText(text1, 0, text1Y);
           }
         } else {
-          // 宽度不足时退化为居中对齐
+          // 居中对齐
           ctx.textAlign = 'center';
           ctx.fillText(text1, 0, text1Y);
         }
-      } else {
-        // 居中对齐
-        ctx.textAlign = 'center';
-        ctx.fillText(text1, 0, text1Y);
+        ctx.restore();
       }
 
-      ctx.restore();
 
-      // ============================================================
       // 文字2：左下（左对齐）
-      // ============================================================
-      const text2 = options.text2 || '';
-      if (text2) {
+      if (options.text2size) {
         ctx.save();
 
+        const text2 = '测试1：' + text1.substr(0, 8);
         const fontSize2 = options.text2size || 14;
         const font2Family = options.text2font || 'Verdana';
         ctx.font = `${fontSize2}px "${font2Family}", sans-serif`;
@@ -277,13 +275,11 @@
         ctx.restore();
       }
 
-      // ============================================================
       // 文字3：右下（右对齐）
-      // ============================================================
-      const text3 = options.text3 || '';
-      if (text3) {
+      if (options.text3size) {
         ctx.save();
 
+        const text3 = ' 测试2：' + text1.substr(8, 12);
         const fontSize3 = options.text3size || 14;
         const font3Family = options.text3font || 'Georgia';
         ctx.font = `${fontSize3}px "${font3Family}", sans-serif`;

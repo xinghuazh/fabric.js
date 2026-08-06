@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fabric.js 5.5 条码扩展 - 完整修复版</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    #canvas-container {
+      display: flex;
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    #canvas-wrapper {
+      flex: 1;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 10px;
+      min-height: 600px;
+      position: relative;
+    }
+
+    #canvas {
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      display: block;
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app-container">
+
+    <div id="canvas-container">
+      <div class="canvas-wrapper">
+        <canvas id="canvas" width="900" height="500"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== 依赖库 ===== -->
+  <script src="lib/bwip-js.js"></script>
+  <script src="dist/fabric.js"></script>
+  <script src="src/shapes/bc.esc.class.js"></script>
+
+  <script>
+    const canvas = new fabric.Canvas('canvas', {
+      selection: true,
+      backgroundColor: '#fafafa',
+      renderOnAddRemove: true,
+    });
+    window.canvas = canvas;
+
+    function createDemo() {
+      const esc1 = new fabric.Esc13("81234567898123456789", {
+        left: 60,
+        top: 40,
+        width: 520,
+        height: 300,
+        angle: 0,
+
+      }, {
+        textsize: 0,
+        textalign: "justify",
+
+        text2: "中文测试",
+        text2font: "Verdana",
+        text2size: 14,
+
+        text3: "DEMO-R",
+        text3font: "Georgia",
+        text3size: 14,
+
+      });
+      canvas.add(esc1);
+
+      canvas.renderAll();
+
+      // 等条码加载完成后再渲染
+      setTimeout(() => canvas.renderAll(), 300);
+
+    }
+
+    createDemo();
+
+    // 窗口自适应
+    window.addEventListener('resize', function () {
+      canvas.renderAll();
+    });
+
+  </script>
+
+</body>
+
+</html>
