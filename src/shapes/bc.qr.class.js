@@ -166,11 +166,6 @@
       const scaledH = h * scaleY;
 
       ctx.save();
-      ctx.transform(
-        this.cosAngle * scaleX, this.sinAngle * scaleX,
-        -this.sinAngle * scaleY, this.cosAngle * scaleY,
-        this.left, this.top
-      );
 
       if (this.opacity !== undefined && this.opacity !== 1) {
         ctx.globalAlpha = this.opacity;
